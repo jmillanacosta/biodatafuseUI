@@ -73,13 +73,13 @@
                 <input
                   type="url"
                   v-model="formData.baseUri"
-                  placeholder="Base URI (e.g., https://biodatafuse.bigcat-bioinformatics.org/example/)"
+                  :placeholder="`Base URI (e.g., ${publicOrigin}/example/)`"
                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
                 <input
                   type="url"
                   v-model="formData.versionIri"
-                  placeholder="Version IRI (e.g., https://biodatafuse.bigcat-bioinformatics.org/example/your_graph.ttl)"
+                  :placeholder="`Version IRI (e.g., ${publicOrigin}/example/your_graph.ttl)`"
                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
                 <input
@@ -693,20 +693,21 @@
 <script>
 import axios from 'axios'
 import { useAuthStore } from '@/stores/auth'
+import { PUBLIC_ORIGIN } from '@/config'
 
 export default {
   name: 'GraphDBView',
-  
+
   setup() {
     const authStore = useAuthStore()
-    return { authStore }
+    return { authStore, publicOrigin: PUBLIC_ORIGIN }
   },
 
   data() {
     return {
       formData: {
-        baseUri: 'https://biodatafuse.bigcat-bioinformatics.org/example/',
-        versionIri: 'https://biodatafuse.bigcat-bioinformatics.org/example/your_graph.ttl',
+        baseUri: `${PUBLIC_ORIGIN}/example/`,
+        versionIri: `${PUBLIC_ORIGIN}/example/your_graph.ttl`,
         title: '',
         description: '',
         creators: [{ fullName: '', orcid: '' }],

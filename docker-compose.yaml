@@ -26,7 +26,12 @@ services:
       # API URL for backend communication - use internal Docker service name
       VITE_API_URL: "http://backend:8000"
       VITE_API_BASE_URL: "http://backend:8000"
-      
+
+      # Public origin this frontend is served from (see vue-app/.env.example).
+      # Override in the root .env for production; must match the backend's
+      # CORS_ORIGINS entry for this deployment.
+      VITE_PUBLIC_ORIGIN: "${VITE_PUBLIC_ORIGIN:-http://localhost:3000}"
+
       # Development server configuration
       VITE_HOST: "0.0.0.0"
       VITE_PORT: 3000
