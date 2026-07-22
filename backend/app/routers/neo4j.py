@@ -5,14 +5,14 @@ from sqlalchemy import select
 from ..services.neo4j_service import Neo4jService
 
 from ..database import get_db
-from .auth import get_current_user
+from ..dependencies import get_owned_identifier_set
 
 router = APIRouter(prefix="/visualize&analysis", tags=["Visualization"])
 
 @router.post("/neo4j/{set_id}")
 async def neo4j_visualization(
     set_id: int,
-    current_user=Depends(get_current_user),
+    identifier_set=Depends(get_owned_identifier_set),
     db: AsyncSession = Depends(get_db),
 ):
 

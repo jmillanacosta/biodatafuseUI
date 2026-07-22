@@ -33,56 +33,38 @@ async def test_connection(
     current_user=Depends(get_current_user),
 ):
     """Test connection to GraphDB instance."""
-    logger.info(f"🔌 Testing GraphDB connection to: {request.baseUrl}")
-    
-    # Add detailed request logging
-    logger.info(f"📋 Request details:")
-    logger.info(f"  - baseUrl: {request.baseUrl}")
-    logger.info(f"  - username: {request.username}")
-    logger.info(f"  - password: {'***' if request.password else None}")
-    logger.info(f"  - user: {current_user.email}")
-    
-    # Validate the request
+    logger.info("Testing GraphDB connection")
+
     if not request.baseUrl:
-        logger.error("❌ Missing baseUrl in request")
         raise HTTPException(
             status_code=400,
             detail="baseUrl is required"
         )
-    
+
     if not request.baseUrl.startswith(('http://', 'https://')):
-        logger.error(f"❌ Invalid baseUrl format: {request.baseUrl}")
         raise HTTPException(
             status_code=400,
             detail="baseUrl must start with http:// or https://"
         )
-    
-    # Check for common Docker networking issues
-    if 'localhost' in request.baseUrl or '127.0.0.1' in request.baseUrl:
-        logger.warning("⚠️ Docker networking: localhost/127.0.0.1 detected - this may not work from inside a container")
-    
+
     try:
-        logger.info(f"🔍 Attempting to list repositories from GraphDB...")
-        # Test connection by trying to list repositories
         repositories = GraphDBManager.list_repositories(
             request.baseUrl, request.username, request.password
         )
-        
-        logger.info(f"✅ GraphDB connection successful - Found {len(repositories)} repositories")
+
+        logger.info(f"GraphDB connection successful, found {len(repositories)} repositories")
         return GraphDBResponse(
             success=True,
             message=f"Successfully connected to GraphDB. Found {len(repositories)} repositories."
         )
         
     except Exception as e:
-        logger.error(f"❌ GraphDB connection failed: {str(e)}")
-        logger.error(f"❌ Exception type: {type(e).__name__}")
-        logger.error(f"❌ Full exception details: {repr(e)}")
-        
-        # Provide Docker-specific error guidance
+        logger.error(f"GraphDB connection failed: {type(e).__name__}")
+
+        # Docker networking is the usual cause when the target is on the host.
         error_message = str(e)
         if "Connection refused" in error_message and ("localhost" in request.baseUrl or "127.0.0.1" in request.baseUrl):
-            error_message += "\n\n🐳 Docker Networking Issue: When running in Docker, 'localhost' refers to the container, not your host machine.\n\nTry these alternatives:\n• host.docker.internal:7200 (Docker Desktop for Mac/Windows)\n• 172.17.0.1:7200 (Linux Docker default bridge)\n• Your host machine's actual IP address\n• Or use the 'Docker Host' option in the connection type selector"
+            error_message += "\n\nDocker Networking Issue: When running in Docker, 'localhost' refers to the container, not your host machine.\n\nTry these alternatives:\n• host.docker.internal:7200 (Docker Desktop for Mac/Windows)\n• 172.17.0.1:7200 (Linux Docker default bridge)\n• Your host machine's actual IP address\n• Or use the 'Docker Host' option in the connection type selector"
         
         raise HTTPException(
             status_code=400,
@@ -96,20 +78,20 @@ async def list_repositories(
     current_user=Depends(get_current_user),
 ):
     """List all repositories in GraphDB instance."""
-    logger.info(f"📋 Listing repositories from: {request.baseUrl}")
+    logger.info(f"Listing repositories from: {request.baseUrl}")
     try:
         repositories = GraphDBManager.list_repositories(
             request.baseUrl, request.username, request.password
         )
         
-        logger.info(f"✅ Found {len(repositories)} repositories")
+        logger.info(f"Found {len(repositories)} repositories")
         return GraphDBRepositoryListResponse(
             repositories=repositories,
             message=f"Found {len(repositories)} repositories"
         )
         
     except Exception as e:
-        logger.error(f"❌ Failed to list repositories: {str(e)}")
+        logger.error(f"Failed to list repositories: {str(e)}")
         raise HTTPException(
             status_code=400,
             detail=f"Failed to list repositories: {str(e)}"
@@ -122,7 +104,7 @@ async def create_repository(
     current_user=Depends(get_current_user),
 ):
     """Create a new repository in GraphDB."""
-    logger.info(f"➕ Creating repository: {request.repositoryName}")
+    logger.info(f"Creating repository: {request.repositoryName}")
     try:
         GraphDBManager.create_repository(
             request.baseUrl, 
@@ -131,14 +113,14 @@ async def create_repository(
             request.password
         )
         
-        logger.info(f"✅ Repository '{request.repositoryName}' created successfully")
+        logger.info(f"Repository '{request.repositoryName}' created successfully")
         return GraphDBResponse(
             success=True,
             message=f"Repository '{request.repositoryName}' created successfully"
         )
         
     except Exception as e:
-        logger.error(f"❌ Failed to create repository: {str(e)}")
+        logger.error(f"Failed to create repository: {str(e)}")
         raise HTTPException(
             status_code=400,
             detail=f"Failed to create repository: {str(e)}"
@@ -151,7 +133,7 @@ async def delete_repository(
     current_user=Depends(get_current_user),
 ):
     """Delete a repository from GraphDB."""
-    logger.info(f"🗑️ Deleting repository: {request.repositoryName}")
+    logger.info(f"Deleting repository: {request.repositoryName}")
     try:
         GraphDBManager.delete_repository(
             request.baseUrl, 
@@ -160,14 +142,14 @@ async def delete_repository(
             request.password
         )
         
-        logger.info(f"✅ Repository '{request.repositoryName}' deleted successfully")
+        logger.info(f"Repository '{request.repositoryName}' deleted successfully")
         return GraphDBResponse(
             success=True,
             message=f"Repository '{request.repositoryName}' deleted successfully"
         )
         
     except Exception as e:
-        logger.error(f"❌ Failed to delete repository: {str(e)}")
+        logger.error(f"Failed to delete repository: {str(e)}")
         raise HTTPException(
             status_code=400,
             detail=f"Failed to delete repository: {str(e)}"
@@ -181,7 +163,7 @@ async def upload_rdf_graph(
     db: AsyncSession = Depends(get_db),
 ):
     """Upload RDF graph to GraphDB repository."""
-    logger.info(f"⬆️ Uploading RDF graph to repository: {request.repositoryId}")
+    logger.info(f"Uploading RDF graph to repository: {request.repositoryId}")
     try:
         import rdflib
         rdf_service = RDFService(db)
@@ -212,14 +194,14 @@ async def upload_rdf_graph(
             file_format="turtle"
         )
         
-        logger.info(f"✅ RDF graph uploaded successfully")
+        logger.info("RDF graph uploaded successfully")
         return GraphDBResponse(
             success=True,
             message=f"RDF graph uploaded to repository '{request.repositoryId}' successfully"
         )
         
     except Exception as e:
-        logger.error(f"❌ Failed to upload RDF graph: {str(e)}")
+        logger.error(f"Failed to upload RDF graph: {str(e)}")
         raise HTTPException(status_code=400, detail=f"Failed to upload RDF graph: {str(e)}")
 
 
@@ -230,7 +212,7 @@ async def upload_shacl_prefixes(
     db: AsyncSession = Depends(get_db),
 ):
     """Upload SHACL prefixes to GraphDB repository."""
-    logger.info(f"📋 Uploading SHACL prefixes to repository: {request.repositoryId}")
+    logger.info(f"Uploading SHACL prefixes to repository: {request.repositoryId}")
     try:
         import rdflib
         rdf_service = RDFService(db)
@@ -261,14 +243,14 @@ async def upload_shacl_prefixes(
             file_format="turtle"
         )
         
-        logger.info(f"✅ SHACL prefixes uploaded successfully")
+        logger.info("SHACL prefixes uploaded successfully")
         return GraphDBResponse(
             success=True,
             message=f"SHACL prefixes uploaded to repository '{request.repositoryId}' successfully"
         )
         
     except Exception as e:
-        logger.error(f"❌ Failed to upload SHACL prefixes: {str(e)}")
+        logger.error(f"Failed to upload SHACL prefixes: {str(e)}")
         raise HTTPException(status_code=400, detail=f"Failed to upload SHACL prefixes: {str(e)}"
         )
 
@@ -279,7 +261,7 @@ async def count_triples(
     current_user=Depends(get_current_user),
 ):
     """Count triples in GraphDB repository."""
-    logger.info(f"🔢 Counting triples in repository: {request.repositoryName}")
+    logger.info(f"Counting triples in repository: {request.repositoryName}")
     try:
         triple_count = GraphDBManager.count_triples(
             request.baseUrl,
@@ -298,7 +280,7 @@ async def count_triples(
             total_count = int(triple_count) if triple_count else 0
             message = f"Repository '{request.repositoryName}' contains {total_count} triples"
         
-        logger.info(f"✅ {message}")
+        logger.info(f"{message}")
         return GraphDBTripleCountResponse(
             count=total_count if isinstance(triple_count, dict) else triple_count,
             explicit_count=triple_count.get('explicit', 0) if isinstance(triple_count, dict) else None,
@@ -307,7 +289,7 @@ async def count_triples(
         )
         
     except Exception as e:
-        logger.error(f"❌ Failed to count triples: {str(e)}")
+        logger.error(f"Failed to count triples: {str(e)}")
         raise HTTPException(
             status_code=400,
             detail=f"Failed to count triples: {str(e)}"
@@ -320,102 +302,24 @@ async def query_repository(
     current_user=Depends(get_current_user),
 ):
     """Execute SPARQL query on GraphDB repository."""
-    logger.info(f"🔍 Executing SPARQL query on repository: {request.repositoryId}")
+    logger.info(f"Executing SPARQL query on repository: {request.repositoryId}")
     try:
         # This would need to be implemented in GraphDBManager
         # For now, return a placeholder response
         results = {"results": {"bindings": []}}
         
-        logger.info(f"✅ Query executed successfully")
+        logger.info("Query executed successfully")
         return GraphDBQueryResponse(
             results=results,
             message="Query executed successfully"
         )
         
     except Exception as e:
-        logger.error(f"❌ Failed to execute query: {str(e)}")
+        logger.error(f"Failed to execute query: {str(e)}")
         raise HTTPException(
             status_code=400,
             detail=f"Failed to execute query: {str(e)}"
         )
-
-
-@router.post("/generate-bdf")
-async def generate_bdf_graph(
-    base_uri: str = Body(...),
-    version_iri: str = Body(...),
-    orcid: str = Body(...),
-    creators: list = Body(...),
-    combined_df: dict = Body(...),
-    combined_metadata: list = Body(...),
-):
-    """Generate RDF graph and serialize to TTL using BDFGraph."""
-    try:
-        bdf = BDFGraph(
-            base_uri=base_uri,
-            version_iri=version_iri,
-            orcid=orcid,
-            creators=creators,
-        )
-        bdf.generate_rdf(combined_df, combined_metadata)
-        # Serialize to a temp file
-        out_path = os.path.join("/tmp", "BDF_example_graph.ttl")
-        bdf.serialize(out_path, format="ttl")
-        return {"success": True, "ttl_path": out_path}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/generate-shacl-prefixes")
-async def generate_shacl_prefixes(
-    base_uri: str = Body(...),
-    version_iri: str = Body(...),
-    orcid: str = Body(...),
-    author: str = Body(...),
-    path: str = Body(None),
-    namespaces: dict = Body(None),
-):
-    """Generate SHACL prefixes file using BDFGraph."""
-    try:
-        bdf = BDFGraph(
-            base_uri=base_uri,
-            version_iri=version_iri,
-            orcid=orcid,
-            author=author,
-        )
-        bdf.shacl_prefixes(path=path, namespaces=namespaces)
-        return {"success": True, "path": path}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/list-repositories")
-async def list_repositories(
-    base_url: str = Body(...),
-    username: str = Body(None),
-    password: str = Body(None),
-):
-    """List GraphDB repositories."""
-    try:
-        repos = GraphDBManager.list_repositories(base_url, username, password)
-        return {"success": True, "repositories": repos}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/delete-repository")
-async def delete_repository(
-    base_url: str = Body(...),
-    repository_name: str = Body(...),
-    username: str = Body(None),
-    password: str = Body(None),
-):
-    """Delete a GraphDB repository."""
-    try:
-        GraphDBManager.delete_repository(base_url, repository_name, username, password)
-        return {"success": True}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
 
 @router.post("/upload-shex", response_model=GraphDBResponse)
@@ -425,7 +329,7 @@ async def upload_shex_shapes(
     db: AsyncSession = Depends(get_db),
 ):
     """Upload ShEx shapes to GraphDB repository."""
-    logger.info(f"📐 Uploading ShEx shapes to repository: {request.repositoryId}")
+    logger.info(f"Uploading ShEx shapes to repository: {request.repositoryId}")
     try:
         import rdflib
         rdf_service = RDFService(db)
@@ -456,14 +360,14 @@ async def upload_shex_shapes(
             file_format="turtle"
         )
         
-        logger.info(f"✅ ShEx shapes uploaded successfully")
+        logger.info("ShEx shapes uploaded successfully")
         return GraphDBResponse(
             success=True,
             message=f"ShEx shapes uploaded to repository '{request.repositoryId}' successfully"
         )
         
     except Exception as e:
-        logger.error(f"❌ Failed to upload ShEx shapes: {str(e)}")
+        logger.error(f"Failed to upload ShEx shapes: {str(e)}")
         raise HTTPException(status_code=400, detail=f"Failed to upload ShEx shapes: {str(e)}"
         )
 
@@ -474,7 +378,7 @@ async def upload_custom_namespaces(
     current_user=Depends(get_current_user),
 ):
     """Upload custom namespace prefixes to GraphDB repository."""
-    logger.info(f"🏷️ Uploading custom namespaces to repository: {request.repositoryId}")
+    logger.info(f"Uploading custom namespaces to repository: {request.repositoryId}")
     try:
         namespaces = request.graphData.get("namespaces", {})
         if not namespaces:
@@ -488,7 +392,7 @@ async def upload_custom_namespaces(
         
         namespace_data = "\n".join(prefix_triples)
         
-        logger.info(f"📤 Uploading custom namespaces to GraphDB...")
+        logger.info("Uploading custom namespaces to GraphDB...")
         # Upload namespace data as turtle
         GraphDBManager.upload_rdf_content(
             request.baseUrl,
@@ -499,14 +403,14 @@ async def upload_custom_namespaces(
             file_format="turtle"
         )
         
-        logger.info(f"✅ Custom namespaces uploaded to repository '{request.repositoryId}' successfully")
+        logger.info(f"Custom namespaces uploaded to repository '{request.repositoryId}' successfully")
         return GraphDBResponse(
             success=True,
             message=f"Custom namespaces uploaded to repository '{request.repositoryId}' successfully"
         )
         
     except Exception as e:
-        logger.error(f"❌ Failed to upload custom namespaces: {str(e)}")
+        logger.error(f"Failed to upload custom namespaces: {str(e)}")
         raise HTTPException(
             status_code=400,
             detail=f"Failed to upload custom namespaces: {str(e)}"
@@ -520,7 +424,7 @@ async def upload_shacl_prefixes_to_graphdb(
     db: AsyncSession = Depends(get_db),
 ):
     """Upload SHACL prefixes to GraphDB repository"""
-    logger.info(f"📋 Uploading SHACL prefixes to repository: {request.repositoryId}")
+    logger.info(f"Uploading SHACL prefixes to repository: {request.repositoryId}")
     try:
         import rdflib
         rdf_service = RDFService(db)
@@ -551,12 +455,12 @@ async def upload_shacl_prefixes_to_graphdb(
             file_format="turtle"
         )
         
-        logger.info(f"✅ SHACL prefixes uploaded successfully")
+        logger.info("SHACL prefixes uploaded successfully")
         return GraphDBResponse(
             success=True,
             message=f"SHACL prefixes uploaded to repository '{request.repositoryId}' successfully"
         )
         
     except Exception as e:
-        logger.error(f"❌ Failed to upload SHACL prefixes: {str(e)}")
+        logger.error(f"Failed to upload SHACL prefixes: {str(e)}")
         raise HTTPException(status_code=400, detail=f"Failed to upload SHACL prefixes: {str(e)}")

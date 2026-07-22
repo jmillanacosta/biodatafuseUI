@@ -128,7 +128,7 @@
             :disabled="loading"
             class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white font-semibold rounded-lg shadow hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400"
           >
-            <span v-if="loading" class="animate-spin mr-2">🔄</span>
+            <span v-if="loading" class="animate-spin mr-2">◒</span>
             <span>{{ loading ? 'Loading...' : 'Load your graph into Neo4j' }}</span>
           </button>
         </div>

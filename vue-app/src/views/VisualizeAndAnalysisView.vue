@@ -59,7 +59,6 @@
           <strong>Need help with advanced analysis?</strong><br />
           Is there a specific analysis or algorithm you'd like to apply on the generated knowledge graph?<br />
           Do you need help implementing it?<br />
-          👉
           <a
             href="https://github.com/BioDataFuse/pyBiodatafuse/issues/new?template=analysis-support-request.yml"
             target="_blank"
@@ -173,7 +172,7 @@
             @click="fetchGraphSummary"
             class="flex items-center justify-center px-4 py-3 bg-indigo-100 text-indigo-700 rounded-lg hover:bg-indigo-200 transition"
           >
-            📈 Summary
+            Summary
           </button>
 
           <!-- Node Plot -->
@@ -245,6 +244,7 @@
 import { ref, watch, computed } from 'vue'
 import { ArrowRightIcon } from '@heroicons/vue/24/outline'
 import { useRouter } from 'vue-router'
+import axios from 'axios'
 
 const router = useRouter()
 
@@ -338,11 +338,10 @@ async function fetchGraphSummary() {
   }
   try {
     analysisError.value = ""
-    const res = await fetch(`/api/visualize&analysis/summary/${identifierSetId}`)
-    if (!res.ok) throw new Error(await res.text())
-    graphSummary.value = await res.json()
+    const res = await axios.get(`/api/visualize&analysis/summary/${identifierSetId}`)
+    graphSummary.value = res.data
   } catch (err) {
-    analysisError.value = `Error fetching summary: ${err.message}`
+    analysisError.value = `Error fetching summary: ${err.response?.data?.detail || err.message}`
   }
 }
 
@@ -354,12 +353,10 @@ async function fetchNodePlot() {
   try {
     nodePlotImage.value = null
     analysisError.value = ""
-    const res = await fetch(`/api/visualize&analysis/nodes/${identifierSetId}`)
-    if (!res.ok) throw new Error(await res.text())
-    const data = await res.json()
-    nodePlotImage.value = data.image
+    const res = await axios.get(`/api/visualize&analysis/nodes/${identifierSetId}`)
+    nodePlotImage.value = res.data.image
   } catch (err) {
-    analysisError.value = `Error fetching node plot: ${err.message}`
+    analysisError.value = `Error fetching node plot: ${err.response?.data?.detail || err.message}`
   }
 }
 
@@ -371,12 +368,10 @@ async function fetchEdgePlot() {
   try {
     edgePlotImage.value = null
     analysisError.value = ""
-    const res = await fetch(`/api/visualize&analysis/edges/${identifierSetId}`)
-    if (!res.ok) throw new Error(await res.text())
-    const data = await res.json()
-    edgePlotImage.value = data.image
+    const res = await axios.get(`/api/visualize&analysis/edges/${identifierSetId}`)
+    edgePlotImage.value = res.data.image
   } catch (err) {
-    analysisError.value = `Error fetching edge plot: ${err.message}`
+    analysisError.value = `Error fetching edge plot: ${err.response?.data?.detail || err.message}`
   }
 }
 </script>
