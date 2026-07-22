@@ -1,5 +1,5 @@
-from pydantic import BaseModel, EmailStr, Extra, Field
-from typing import Optional, Dict, List
+from pydantic import BaseModel, EmailStr, Extra, Field, field_validator
+from typing import Optional, Dict, List, Any
 from datetime import datetime
 
 # User Authentication Schemas
@@ -172,28 +172,45 @@ class VisualizationResponse(BaseModel):
 # Cytoscape Schemas
 class CytoscapeResponse(BaseModel):
     identifier_set_id: int
-    cytoscape_graph: Optional[Dict[str, any]] = None
+    cytoscape_graph: Optional[Dict[str, Any]] = None
     status: str
     error_message: Optional[str] = None
-    
-    class Config:
-        arbitrary_types_allowed = True
+
+# Neo4j Schemas
+class Neo4jConnectionRequest(BaseModel):
+    uri: str
+    username: str
+    password: str
+
+    @field_validator("uri")
+    @classmethod
+    def validate_uri_scheme(cls, value: str) -> str:
+        if not value.startswith(("bolt://", "bolt+s://", "neo4j://", "neo4j+s://")):
+            raise ValueError("uri must start with bolt://, bolt+s://, neo4j://, or neo4j+s://")
+        return value
 
 
 # RDF Generation Schemas
+class CreatorInfo(BaseModel):
+    """Creator information for RDF graph metadata"""
+    full_name: str
+    orcid: str  # ORCID without http prefix (e.g., "0000-0000-0000-0000")
+
+
 class RDFGenerationRequest(BaseModel):
     identifier_set_id: int
     base_uri: str
     version_iri: str
-    author_name: str
-    author_email: str
-    orcid: str
+    title: Optional[str] = None
+    description: Optional[str] = None
+    creators: List[CreatorInfo]  # List of creators with full_name and orcid
     graph_name: str
     generate_shacl: bool = True
     shacl_threshold: float = 0.001
     generate_uml_diagram: bool = True
     generate_shex: bool = True
     shex_threshold: float = 0.001
+    custom_namespaces: Optional[List[Dict[str, str]]] = None
 
 class GeneratedFile(BaseModel):
     id: str

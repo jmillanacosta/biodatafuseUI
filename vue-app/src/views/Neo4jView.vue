@@ -128,7 +128,7 @@
             :disabled="loading"
             class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white font-semibold rounded-lg shadow hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400"
           >
-            <span v-if="loading" class="animate-spin mr-2">🔄</span>
+            <span v-if="loading" class="animate-spin mr-2">◒</span>
             <span>{{ loading ? 'Loading...' : 'Load your graph into Neo4j' }}</span>
           </button>
         </div>
@@ -143,6 +143,7 @@
 import { ref } from 'vue'
 import axios from 'axios'
 import { useRouter } from 'vue-router'
+import { useQueryStore } from '@/stores/query'
 
 const router = useRouter()
 const uri = ref('bolt://localhost:7687')
@@ -152,7 +153,7 @@ const password = ref('password')
 const statusMessage = ref('')
 const errorMessage = ref('')
 const loading = ref(false)
-const identifierSetId = localStorage.getItem('currentIdentifierSetId')
+const identifierSetId = useQueryStore().identifierSetId
 const showNeo4jHelp = ref(false)
 
 const loadNeo4jGraph = async () => {

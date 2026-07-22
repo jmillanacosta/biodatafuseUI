@@ -303,8 +303,10 @@ import {
 } from '@heroicons/vue/24/outline'
 import axios from 'axios'
 import { useRouter } from 'vue-router'
+import { useQueryStore } from '@/stores/query'
 
 const router = useRouter()
+const queryStore = useQueryStore()
 const loading = ref(false)
 const error = ref(null)
 const selectedFile = ref(null)
@@ -435,7 +437,7 @@ async function submitForm() {
     })
 
     // Store the identifier set ID for the next step
-    localStorage.setItem('currentIdentifierSetId', response.data.set_id)
+    queryStore.setIdentifierSetId(response.data.set_id)
     
 
     // Navigate to mapping results

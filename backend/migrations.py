@@ -1,7 +1,7 @@
 import asyncio
 from app.database import engine
 from app.models import Base
-from app.services import UserService
+from app.services.user_service import UserService
 from app.schemas import UserCreate
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import AsyncSessionLocal

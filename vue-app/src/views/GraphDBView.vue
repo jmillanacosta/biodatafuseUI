@@ -1,22 +1,22 @@
 <template>
-  <div class="min-h-screen bg-gradient-to-b from-gray-50 to-white">
+  <div class="graphdb-view-root min-h-screen bg-gradient-to-b from-gray-50 to-white">
     <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-      <!-- Header -->
-      <div class="text-center">
-        <h1 class="text-4xl font-bold text-gray-900 sm:text-5xl">
-          Graph Visualization and Analysis
-        </h1>
-        <p class="mt-4 text-xl text-gray-600 max-w-2xl mx-auto">
-          Load your graph into GraphDB.
-        </p>
-      </div>
-
-      <!-- Main Content Card -->
-      <div class="mt-12 bg-white rounded-lg shadow-lg overflow-hidden">
-        <div class="bg-gradient-to-r from-blue-600 to-blue-800 px-6 py-4">
-          <h2 class="text-xl font-semibold text-white">Visualization in GraphDB</h2>
+        <!-- Header -->
+        <div class="text-center">
+          <h1 class="text-4xl font-bold text-gray-900 sm:text-5xl">
+            Graph Visualization and Analysis
+          </h1>
+          <p class="mt-4 text-xl text-gray-600 max-w-2xl mx-auto">
+            Load your graph into GraphDB.
+          </p>
         </div>
-        <div class="p-6">
+
+        <!-- Main Content Card -->
+        <div class="mt-12 bg-white rounded-lg shadow-lg overflow-hidden">
+          <div class="bg-gradient-to-r from-blue-600 to-blue-800 px-6 py-4">
+            <h2 class="text-xl font-semibold text-white">Visualization in GraphDB</h2>
+          </div>
+          <div class="p-6">
           <!-- Custom Graph Name Input -->
           <div class="mb-6">
             <label class="block text-sm font-medium text-gray-700 mb-2">Custom Graph Name</label>
@@ -73,34 +73,28 @@
                 <input
                   type="url"
                   v-model="formData.baseUri"
-                  placeholder="Base URI (e.g., https://biodatafuse.org/example/)"
+                  :placeholder="`Base URI (e.g., ${publicOrigin}/example/)`"
                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
                 <input
                   type="url"
                   v-model="formData.versionIri"
-                  placeholder="Version IRI (e.g., https://biodatafuse.org/example/test.owl)"
+                  :placeholder="`Version IRI (e.g., ${publicOrigin}/example/your_graph.ttl)`"
                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
                 <input
                   type="text"
-                  v-model="formData.authorName"
-                  placeholder="Your name"
+                  v-model="formData.title"
+                  placeholder="Graph Title (optional)"
                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
               </div>
               <!-- Right Column -->
               <div class="space-y-3">
                 <input
-                  type="email"
-                  v-model="formData.authorEmail"
-                  placeholder="your.email@example.com"
-                  class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-                <input
-                  type="url"
-                  v-model="formData.orcid"
-                  placeholder="ORCID (e.g., https://orcid.org/0000-0000-0000-0000)"
+                  type="text"
+                  v-model="formData.description"
+                  placeholder="Graph Description (optional)"
                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
                 <div class="flex items-center space-x-4">
@@ -117,6 +111,43 @@
                     UML
                   </label>
                 </div>
+              </div>
+            </div>
+
+            <!-- Creators Section -->
+            <div class="mb-4">
+              <label class="block text-sm font-medium text-gray-700 mb-2">
+                Creators <span class="text-gray-500">(Full Name and ORCID)</span>
+              </label>
+              <div class="space-y-2">
+                <div v-for="(creator, index) in formData.creators" :key="index" class="flex gap-2">
+                  <input
+                    v-model="creator.fullName"
+                    placeholder="Full Name"
+                    class="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                  <input
+                    v-model="creator.orcid"
+                    placeholder="ORCID (e.g., 0000-0000-0000-0000)"
+                    class="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  />
+                  <button 
+                    v-if="formData.creators.length > 1"
+                    @click="removeCreator(index)" 
+                    class="text-red-500 hover:text-red-700 p-2"
+                    title="Remove creator"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                  </button>
+                </div>
+                <button @click="addCreator" class="text-sm text-blue-600 hover:text-blue-800 inline-flex items-center">
+                  <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                  </svg>
+                  Add Creator
+                </button>
               </div>
             </div>
 
@@ -157,7 +188,7 @@
               :disabled="loading || !isFormValid"
               class="inline-flex items-center px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg shadow hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
             >
-              <span v-if="loading" class="animate-spin mr-2">🔄</span>
+              <span v-if="loading" class="animate-spin mr-2">◒</span>
               <span>{{ loading ? 'Generating...' : 'Generate RDF Graph' }}</span>
             </button>
           </div>
@@ -352,15 +383,13 @@
                       <li>Select your newly created repository from the repository dropdown</li>
                       <li>Go to "Import" → "RDF"</li>
                       <li>Choose "Upload RDF files"</li>
-                      <li>Click "Choose Files" and select your downloaded .ttl files
-                        <li>Your graph ttl: your BioDataFuse query result in RDF</li>
-                        <li>Your SHACL/ShEX shapes ttl: your BioDataFuse graph shapes for validation</li>
-                        <li>
-                            Your SHACL prefixes ttl: your BioDataFuse graph prefixes to avoid having to state them in your SPARQL queries.
-                            <span class="italic text-gray-500">
-                              <br> Note: custom prefixes are still not implemented.</span>
-                            <span class="text-xs"></span>
-                        </li>
+                      <li>
+                        Click "Choose Files" and select your downloaded .ttl files:
+                        <ul class="list-disc list-inside pl-4 space-y-1">
+                          <li>Your graph ttl: your BioDataFuse query result in RDF</li>
+                          <li>Your SHACL/ShEX shapes ttl: your BioDataFuse graph shapes for validation</li>
+                          <li>Your SHACL prefixes ttl: your BioDataFuse graph prefixes to avoid having to state them in your SPARQL queries. Custom prefixes can be defined in the form above.</li>
+                        </ul>
                       </li>
                       <li>Click "Import" to load the data</li>
                       <li>Wait for the import to complete</li>
@@ -379,7 +408,7 @@
                 </div>
 
                 <div class="mt-6 p-4 bg-blue-50 rounded-lg">
-                  <h6 class="font-semibold text-blue-900 mb-2">💡 Tips:</h6>
+                  <h6 class="font-semibold text-blue-900 mb-2">Tips:</h6>
                   <ul class="list-disc list-inside space-y-1 text-sm text-blue-800">
                     <li>Start with a simple SPARQL query like: <code class="bg-blue-100 px-1 rounded">SELECT ?s ?p ?o WHERE { ?s ?p ?o } LIMIT 10</code></li>
                     <li>Check the "Namespaces" section to see all imported prefixes</li>
@@ -422,13 +451,31 @@
                   <div class="space-y-4">
                     <!-- Connection Type -->
                     <div>
-                      <label class="block text-sm font-medium text-gray-700 mb-2">Connection Type</label>
+                      <div class="flex items-center gap-2 mb-2">
+                        <label class="block text-sm font-medium text-gray-700">Connection Type</label>
+                        <div class="relative group">
+                          <svg class="w-4 h-4 text-gray-400 cursor-help" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                          </svg>
+                          <div class="absolute left-0 bottom-full mb-2 hidden group-hover:block w-80 p-3 bg-gray-900 text-white text-xs rounded-lg shadow-lg z-50">
+                            <p class="font-semibold mb-2">Choose based on your deployment:</p>
+                            <ul class="space-y-2">
+                              <li><strong>Docker Desktop (Windows, macOS):</strong> Use when running BioDataFuse UI via Docker on Windows or macOS. GraphDB runs on your host machine.</li>
+                              <li><strong>Docker Bridge (Linux):</strong> Use when running BioDataFuse UI via Docker on Linux. GraphDB runs on your host machine.</li>
+                              <li><strong>Local:</strong> Use when running BioDataFuse UI directly (not in Docker) and GraphDB is on the same machine.</li>
+                              <li><strong>Remote Server:</strong> Use when GraphDB is running on a different server (enter the full URL).</li>
+                            </ul>
+                            <div class="absolute left-4 top-full w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
+                          </div>
+                        </div>
+                      </div>
                       <select v-model="connectionType" @change="updateUrlForConnectionType" class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg">
                         <option value="docker">Docker Desktop (Windows, macOS)</option>
                         <option value="docker-bridge">Docker Bridge (Linux)</option>
                         <option value="local">Local (localhost:7200)</option>
                         <option value="remote">Remote Server</option>
                       </select>
+                      <p class="mt-1 text-xs text-gray-500">{{ getConnectionTypeHint() }}</p>
                     </div>
 
                     <!-- GraphDB URL -->
@@ -452,10 +499,10 @@
                       <!-- Connection Status -->
                       <div v-if="connectionStatus" class="mt-2 text-sm">
                         <div v-if="connectionStatus.type === 'success'" class="text-green-600 flex items-center">
-                          ✓ Connected successfully
+                          Connected successfully
                         </div>
                         <div v-else class="text-red-600">
-                          ✗ {{ connectionStatus.message }}
+                          {{ connectionStatus.message }}
                         </div>
                       </div>
                     </div>
@@ -531,7 +578,7 @@
                       <div class="font-medium text-gray-900">RDF Graph</div>
                       <div class="text-sm text-gray-500">Core biological data</div>
                     </div>
-                    <span v-if="uploadStatus.rdf === 'success'" class="ml-auto text-green-600 text-sm">✓</span>
+                    <span v-if="uploadStatus.rdf === 'success'" class="ml-auto text-green-600 text-sm">Uploaded</span>
                   </label>
 
                   <label class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer" :class="{ 'opacity-50': !formData.generateShacl }">
@@ -540,7 +587,7 @@
                       <div class="font-medium text-gray-900">SHACL Shapes</div>
                       <div class="text-sm text-gray-500">Data validation schemas</div>
                     </div>
-                    <span v-if="uploadStatus.shacl === 'success'" class="ml-auto text-green-600 text-sm">✓</span>
+                    <span v-if="uploadStatus.shacl === 'success'" class="ml-auto text-green-600 text-sm">Uploaded</span>
                   </label>
 
                   <label class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer" :class="{ 'opacity-50': !formData.generateShacl }">
@@ -549,7 +596,7 @@
                       <div class="font-medium text-gray-900">SHACL Prefixes</div>
                       <div class="text-sm text-gray-500">Namespace definitions</div>
                     </div>
-                    <span v-if="uploadStatus.shaclPrefixes === 'success'" class="ml-auto text-green-600 text-sm">✓</span>
+                    <span v-if="uploadStatus.shaclPrefixes === 'success'" class="ml-auto text-green-600 text-sm">Uploaded</span>
                   </label>
 
                   <label class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer" :class="{ 'opacity-50': !formData.generateShex }">
@@ -558,7 +605,7 @@
                       <div class="font-medium text-gray-900">ShEx Shapes</div>
                       <div class="text-sm text-gray-500">Shape expressions</div>
                     </div>
-                    <span v-if="uploadStatus.shex === 'success'" class="ml-auto text-green-600 text-sm">✓</span>
+                    <span v-if="uploadStatus.shex === 'success'" class="ml-auto text-green-600 text-sm">Uploaded</span>
                   </label>
 
                   <label class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer" :class="{ 'opacity-50': !formData.enableCustomNamespaces }">
@@ -567,7 +614,7 @@
                       <div class="font-medium text-gray-900">Custom Namespaces</div>
                       <div class="text-sm text-gray-500">SPARQL prefixes</div>
                     </div>
-                    <span v-if="uploadStatus.namespaces === 'success'" class="ml-auto text-green-600 text-sm">✓</span>
+                    <span v-if="uploadStatus.namespaces === 'success'" class="ml-auto text-green-600 text-sm">Uploaded</span>
                   </label>
                 </div>
 
@@ -582,7 +629,7 @@
                     :disabled="!hasSelectedItems || isAnyUploading"
                     class="inline-flex items-center px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg shadow hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
                   >
-                    <span v-if="isAnyUploading" class="animate-spin mr-2">🔄</span>
+                    <span v-if="isAnyUploading" class="animate-spin mr-2">◒</span>
                     <span>{{ isAnyUploading ? 'Uploading...' : 'Upload Selected' }}</span>
                   </button>
                 </div>
@@ -604,77 +651,68 @@
         <!-- Footer Actions -->
         <div class="flex justify-between px-6 py-4 bg-gray-50 border-t">
           <button
+            type="button"
             @click="goBack"
             class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-gray-900 shadow-sm border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-400"
           >
             ← Select another visualization tool
           </button>
         </div>
-      </div>
-    </div>
-  </div>
+      </div> <!-- end main content card -->
+    </div> <!-- end max width container -->
 
-  <!-- Delete Confirmation Modal -->
-  <div v-if="showDeleteConfirm" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-    <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-      <h3 class="text-lg font-semibold text-gray-900 mb-4">Confirm Repository Deletion</h3>
-      <p class="text-sm text-gray-600 mb-6">
-        Are you sure you want to delete the repository <strong>{{ repositoryToDelete }}</strong>? 
-        This action cannot be undone and will permanently remove all data in this repository.
-      </p>
-      <div class="flex justify-end space-x-3">
-        <button
-          @click="showDeleteConfirm = false; repositoryToDelete = ''"
-          class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50"
-        >
-          Cancel
-        </button>
-        <button
-          @click="deleteRepository"
-          :disabled="graphdbLoading"
-          class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
-        >
-          <span v-if="graphdbLoading">Deleting...</span>
-          <span v-else">Delete Repository</span>
-        </button>
+    <!-- Delete Confirmation Modal -->
+    <div v-if="showDeleteConfirm" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Confirm Repository Deletion</h3>
+        <p class="text-sm text-gray-600 mb-6">
+          Are you sure you want to delete the repository <strong>{{ repositoryToDelete }}</strong>? 
+          This action cannot be undone and will permanently remove all data in this repository.
+        </p>
+        <div class="flex justify-end space-x-3">
+          <button
+            @click="showDeleteConfirm = false; repositoryToDelete = ''"
+            class="px-4 py-2 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            @click="deleteRepository"
+            :disabled="graphdbLoading"
+            class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
+          >
+            <span v-if="graphdbLoading">Deleting...</span>
+            <span v-else>Delete Repository</span>
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  </div> <!-- end graphdb view root -->
 </template>
 
 <script>
 import axios from 'axios'
 import { useAuthStore } from '@/stores/auth'
-import { useRouter } from 'vue-router'
-
-const router = useRouter()
-function goBack() {
-  router.push('/visualize&analysis')
-}
+import { useQueryStore } from '@/stores/query'
+import { PUBLIC_ORIGIN } from '@/config'
 
 export default {
   name: 'GraphDBView',
+
   setup() {
     const authStore = useAuthStore()
-    return {
-      authStore
-    }
+    const queryStore = useQueryStore()
+    return { authStore, queryStore, publicOrigin: PUBLIC_ORIGIN }
   },
+
   data() {
     return {
-      currentStepIndex: 0,
-      steps: [
-        { name: 'Graph Generation', description: 'Create RDF graph from your biological data' },
-        { name: 'Preview & Configure', description: 'Preview generated files and configure settings' },
-        { name: 'GraphDB Setup', description: 'Configure GraphDB connection and repository' },
-        { name: 'Upload Data', description: 'Upload your data and schemas to GraphDB' }
-      ],
       formData: {
-        baseUri: 'https://biodatafuse.org/example/',
-        versionIri: 'https://biodatafuse.org/example/test.owl',
-        authorName: '', // Will be populated from user login
-        authorEmail: '', // Will be populated from user login
-        orcid: 'https://orcid.org/0000-0000-0000-0000',
+        baseUri: `${PUBLIC_ORIGIN}/example/`,
+        versionIri: `${PUBLIC_ORIGIN}/example/your_graph.ttl`,
+        title: '',
+        description: '',
+        creators: [{ fullName: '', orcid: '' }],
         graphName: 'my_graph',
         generateShacl: true,
         shaclThreshold: 0.001,
@@ -684,19 +722,10 @@ export default {
         enableCustomNamespaces: false,
         customNamespaces: []
       },
-      commonNamespaces: [
-        { prefix: 'foaf', uri: 'http://xmlns.com/foaf/0.1/' },
-        { prefix: 'dc', uri: 'http://purl.org/dc/elements/1.1/' },
-        { prefix: 'dcterms', uri: 'http://purl.org/dc/terms/' },
-        { prefix: 'skos', uri: 'http://www.w3.org/2004/02/skos/core#' },
-        { prefix: 'owl', uri: 'http://www.w3.org/2002/07/owl#' },
-        { prefix: 'rdfs', uri: 'http://www.w3.org/2000/01/rdf-schema#' },
-        { prefix: 'xsd', uri: 'http://www.w3.org/2001/XMLSchema#' }
-      ],
       generatedData: null,
       loading: false,
-      loadingMessage: '',
       errorMessage: '',
+      statusMessage: '',
       graphdbConfig: {
         baseUrl: 'http://host.docker.internal:7200',
         repositoryName: '',
@@ -717,7 +746,7 @@ export default {
       repositoryToDelete: '',
       autoTestTimeout: null,
       uploadStatus: {
-        rdf: null,      // null, 'uploading', 'success', 'error'
+        rdf: null,
         shacl: null,
         shaclPrefixes: null,
         shex: null,
@@ -732,54 +761,50 @@ export default {
       },
       connectionType: 'local',
       showAdvancedOptions: false,
-      showManualSetup: false,
-      statusMessage: '',
+      showManualSetup: false
     }
   },
+
   computed: {
     hasGeneratedData() {
       return this.generatedData && this.generatedData.generated_files && this.generatedData.generated_files.length > 0
     },
     isFormValid() {
-      return this.formData.baseUri.trim() && 
-             this.formData.versionIri.trim() &&
-             this.formData.authorName.trim() && 
-             this.formData.authorEmail.trim() && 
-             this.formData.orcid.trim() &&
-             this.formData.graphName.trim()
+      if (!this.formData.baseUri.trim() || 
+          !this.formData.versionIri.trim() ||
+          !this.formData.graphName.trim()) {
+        return false
+      }
+      if (!this.formData.creators || this.formData.creators.length === 0) {
+        return false
+      }
+      const firstCreator = this.formData.creators[0]
+      return firstCreator.fullName.trim() && firstCreator.orcid.trim()
     },
     isConnectionValid() {
       return this.connectionStatus && this.connectionStatus.type === 'success'
     },
     selectedUmlFile() {
       if (!this.selectedVisualization || !this.generatedData?.generated_files) return null
-      
       const fileName = this.selectedVisualization === 'shacl' 
         ? `${this.formData.graphName}_shacl.png`
         : `${this.formData.graphName}_shex_diagram.png`
-      
       return this.generatedData.generated_files.find(file => file.name === fileName)
     },
-
     defaultVisualization() {
       if (!this.generatedData?.generated_files) return ''
-      
-      // Check if SHACL UML is available
       if (this.formData.generateShacl && this.formData.generateUmlDiagram) {
         const shaclFile = this.generatedData.generated_files.find(file => 
           file.name === `${this.formData.graphName}_shacl.png`
         )
         if (shaclFile) return 'shacl'
       }
-      
-      // Check if ShEx UML is available
       if (this.formData.generateShex && this.formData.generateUmlDiagram) {
         const shexFile = this.generatedData.generated_files.find(file => 
           file.name === `${this.formData.graphName}_shex_diagram.png`
         )
         if (shexFile) return 'shex'
       }
-      
       return ''
     },
     hasSelectedItems() {
@@ -791,118 +816,38 @@ export default {
   },
 
   watch: {
-    // Watch for step changes to automatically load repositories when reaching step 2
-    currentStepIndex(newStep, oldStep) {
-      if (newStep === 2 && oldStep === 1) {
-        // When moving to step 3, auto-test connection if it's a localhost URL
-        this.autoTestConnection()
-      }
-    },
-    
-    // Watch for changes to the GraphDB URL
-    'graphdbConfig.baseUrl': {
-      handler(newUrl) {
-        if (this.currentStepIndex === 2 && newUrl) {
-          // Auto-test connection when URL changes in step 3
-          this.autoTestConnection()
+    selectedVisualization: {
+      handler(newVal) {
+        if (newVal && this.selectedUmlFile) {
+          this.loadImagePreview(this.selectedUmlFile)
+        } else {
+          // Clear image when no visualization selected
+          if (this.imageUrl) {
+            URL.revokeObjectURL(this.imageUrl)
+            this.imageUrl = null
+          }
         }
       },
       immediate: false
-    },
-
-    selectedUmlFile: {
-      handler(newFile) {
-        if (newFile) {
-          this.loadImagePreview(newFile)
-        } else {
-          this.imageUrl = null
-        }
-      },
-      immediate: true
-    },
-    defaultVisualization: {
-      handler(newDefault) {
-        if (newDefault && !this.selectedVisualization) {
-          this.selectedVisualization = newDefault
-        }
-      },
-      immediate: true
     }
   },
+
   mounted() {
-    this.resetAllState()
-    this.loadUserDefaults()
+    this.loadStoredData()
+    if (this.selectedUmlFile) {
+      this.loadImagePreview(this.selectedUmlFile)
+    }
+    if (this.defaultVisualization && !this.selectedVisualization) {
+      this.selectedVisualization = this.defaultVisualization
+    }
   },
-  
+
   methods: {
-    resetAllState() {
-      // Reset form data
-      this.formData = {
-        baseUri: 'https://biodatafuse.org/example/',
-        versionIri: 'https://biodatafuse.org/example/test.owl',
-        authorName: '',
-        authorEmail: '',
-        orcid: 'https://orcid.org/0000-0000-0000-0000',
-        graphName: 'my_graph',
-        generateShacl: true,
-        shaclThreshold: 0.001,
-        generateUmlDiagram: true,
-        generateShex: true,
-        shexThreshold: 0.001,
-        enableCustomNamespaces: false,
-        customNamespaces: []
-      }
-      
-      // Reset generation state
-      this.generatedData = null
-      this.isGenerating = false
-      this.generationError = ''
-      this.generationSuccess = false
-      
-      // Reset GraphDB state
-      this.graphdbConfig = {
-        baseUrl: 'http://localhost:7200',
-        repositoryName: '',
-        username: '',
-        password: ''
-      }
-      this.uploadSelections = {
-        rdf: false,
-        shacl: false,
-        shaclPrefixes: false,
-        shex: false,
-        customNamespaces: false
-      }
-      this.uploadStatus = {
-        rdf: null,
-        shacl: null,
-        shaclPrefixes: null,
-        shex: null,
-        customNamespaces: null
-      }
-      this.uploadingItems = new Set()
-      this.graphdbStatusMessage = ''
-      this.graphdbErrorMessage = ''
-      this.repositories = []
-      this.isLoadingRepositories = false
-      this.repositoryError = ''
-      this.tripleCount = null
-      this.isCountingTriples = false
-      this.countError = ''
-      this.queryResult = null
-      this.isExecutingQuery = false
-      this.queryError = ''
-      this.sparqlQuery = ''
-    },
-    
-    getStepStatus(index) {
-      if (index < this.currentStepIndex) return 'complete'
-      if (index === this.currentStepIndex) return 'current'
-      return 'upcoming'
+    goBack() {
+      window.location.href = '/visualize&analysis' // Patch for issue https://github.com/BioDataFuse/biodatafuseUI/issues/29
     },
 
     handleInput() {
-      // Clear any previous messages when user starts typing
       this.statusMessage = ''
       this.errorMessage = ''
     },
@@ -912,39 +857,42 @@ export default {
         this.errorMessage = 'Please fill in all required fields before generating the RDF graph.'
         return
       }
-
       this.loading = true
       this.errorMessage = ''
       this.statusMessage = ''
-
       try {
-        const identifierSetId = localStorage.getItem('currentIdentifierSetId')
+        const identifierSetId = this.queryStore.identifierSetId
         if (!identifierSetId || isNaN(Number(identifierSetId))) {
           throw new Error('No valid identifier set found. Please complete the previous steps in the query builder.')
         }
-
+        const creators = this.formData.creators
+          .filter(creator => creator.fullName.trim() && creator.orcid.trim())
+          .map(creator => ({
+            full_name: creator.fullName.trim(),
+            orcid: creator.orcid.trim().replace('https://orcid.org/', '')
+          }))
         const response = await axios.post('/api/rdf/generate', {
           identifier_set_id: Number(identifierSetId),
           base_uri: this.formData.baseUri,
           version_iri: this.formData.versionIri,
-          author_name: this.formData.authorName,
-          author_email: this.formData.authorEmail,
-          orcid: this.formData.orcid,
+          title: this.formData.title || null,
+          description: this.formData.description || null,
+          creators: creators,
           graph_name: this.formData.graphName,
           generate_shacl: this.formData.generateShacl,
           shacl_threshold: this.formData.shaclThreshold,
           generate_uml_diagram: this.formData.generateUmlDiagram,
           generate_shex: this.formData.generateShex,
-          shex_threshold: this.formData.shexThreshold
+          shex_threshold: this.formData.shexThreshold,
+          custom_namespaces: this.formData.enableCustomNamespaces 
+            ? this.formData.customNamespaces.filter(ns => ns.prefix && ns.uri)
+            : null
         })
-
         this.generatedData = response.data
         localStorage.setItem('rdfGraphData', JSON.stringify(this.generatedData))
         this.statusMessage = 'RDF graph generated successfully!'
-        
       } catch (error) {
         console.error('RDF generation error:', error)
-        
         if (error.response) {
           const detail = error.response.data?.detail || error.response.data?.message || 'Unknown server error'
           this.errorMessage = `Server Error (${error.response.status}): ${detail}`
@@ -958,74 +906,29 @@ export default {
       }
     },
 
-    async autoTestConnection() {
-      // Only auto-test if it's a localhost URL and we haven't already tested
-      if (this.graphdbConfig.baseUrl && 
-          (this.graphdbConfig.baseUrl.includes('localhost') || this.graphdbConfig.baseUrl.includes('127.0.0.1')) &&
-          (!this.connectionStatus || this.connectionStatus.type !== 'success')) {
-        
-        console.log('🔄 Auto-testing localhost connection...')
-        
-        // Add a small delay to avoid too frequent requests
-        if (this.autoTestTimeout) {
-          clearTimeout(this.autoTestTimeout)
-        }
-        
-        this.autoTestTimeout = setTimeout(async () => {
-          try {
-            await this.testConnection()
-          } catch (error) {
-            console.log('Auto connection test failed, user can manually retry')
-          }
-        }, 500)
-      }
-    },
-
     async testConnection() {
       this.connectionStatus = null
       this.graphdbLoading = true
       this.graphdbErrorMessage = ''
       this.graphdbStatusMessage = ''
-      
       try {
-        // Log the request data being sent
         const requestData = {
           baseUrl: this.graphdbConfig.baseUrl,
           username: this.graphdbConfig.username || null,
           password: this.graphdbConfig.password || null
         }
-        
-        console.log('🔍 Frontend: Sending test connection request:')
-        console.log('📋 Request data:', JSON.stringify(requestData, null, 2))
-        console.log('🔗 Request URL:', '/api/graphdb/test-connection')
-        console.log('📊 Request method: POST')
-        
         const response = await axios.post('/api/graphdb/test-connection', requestData)
-        
-        console.log('✅ Frontend: Connection test successful:', response.data)
+        console.log('Frontend: Connection test successful:', response.data)
         this.connectionStatus = { type: 'success', message: response.data.message }
-        
-        // Automatically fetch repositories after successful connection
         await this.listRepositories()
-        
       } catch (error) {
-        console.error('❌ Frontend: Connection test failed:', error)
-        
-        // Log detailed error information
+        console.error('Frontend: Connection test failed:', error)
         if (error.response) {
-          console.error('📋 Response status:', error.response.status)
-          console.error('📋 Response headers:', error.response.headers)
-          console.error('📋 Response data:', JSON.stringify(error.response.data, null, 2))
-          
-          const errorMessage = error.response.data?.detail || 'Connection failed. Please check your settings.'
-          console.error('📋 Error message:', errorMessage)
-          this.connectionStatus = { type: 'error', message: errorMessage }
+          const errorMsg = error.response.data?.detail || 'Connection failed. Please check your settings.'
+          this.connectionStatus = { type: 'error', message: errorMsg }
         } else if (error.request) {
-          console.error('📋 Network error - no response received')
-          console.error('📋 Request details:', error.request)
           this.connectionStatus = { type: 'error', message: 'Network error - could not reach server' }
         } else {
-          console.error('📋 Request setup error:', error.message)
           this.connectionStatus = { type: 'error', message: error.message }
         }
       } finally {
@@ -1033,37 +936,20 @@ export default {
       }
     },
 
-    isUploading(type) {
-      return this.uploadingItems.has(type)
-    },
-
     async uploadRDFGraph() {
       this.uploadingItems.add('rdf')
       this.uploadStatus.rdf = 'uploading'
       this.graphdbErrorMessage = ''
-      
       try {
-        console.log('🚀 Starting RDF upload with data:', {
-          baseUrl: this.graphdbConfig.baseUrl,
-          repositoryId: this.graphdbConfig.repositoryName,
-          username: this.graphdbConfig.username || null,
-          hasGeneratedData: !!this.generatedData,
-          generatedFilesCount: this.generatedData?.generated_files?.length || 0
-        })
-
-        // Validate required data before sending
         if (!this.generatedData) {
           throw new Error('No generated data available for upload')
         }
-
         if (!this.graphdbConfig.baseUrl) {
           throw new Error('GraphDB URL is required')
         }
-
         if (!this.graphdbConfig.repositoryName) {
           throw new Error('Repository name is required')
         }
-
         const payload = {
           baseUrl: this.graphdbConfig.baseUrl,
           repositoryId: this.graphdbConfig.repositoryName,
@@ -1071,59 +957,23 @@ export default {
           password: this.graphdbConfig.password || null,
           graphData: this.generatedData
         }
-
-        console.log('📤 Sending RDF upload request with payload structure:', {
-          baseUrl: payload.baseUrl,
-          repositoryId: payload.repositoryId,
-          username: payload.username,
-          hasGraphData: !!payload.graphData,
-          graphDataKeys: payload.graphData ? Object.keys(payload.graphData) : [],
-          generatedFilesCount: payload.graphData?.generated_files?.length || 0,
-          generationId: payload.graphData?.generation_id || 'NOT_FOUND'
-        })
-
-        // Log the full generated data structure for debugging
-        console.log('🔍 Full generated data structure:', JSON.stringify(this.generatedData, null, 2))
-
         const response = await axios.post('/api/graphdb/upload-rdf', payload)
-        
-        console.log('✅ RDF upload successful:', response.data)
+        console.log('RDF upload successful:', response.data)
         this.graphdbStatusMessage = response.data.message || 'RDF graph uploaded successfully'
         this.uploadStatus.rdf = 'success'
-        
       } catch (error) {
-        console.error('❌ RDF upload failed:', error)
-        
-        let errorMessage = 'Failed to upload RDF graph'
-        
+        console.error('RDF upload failed:', error)
+        let errMsg = 'Failed to upload RDF graph'
         if (error.response) {
-          // Server responded with error status
           const detail = error.response.data?.detail || error.response.data?.message
-          errorMessage = `Upload failed (${error.response.status}): ${detail || 'Unknown server error'}`
-          
-          console.error('Full server error response:', {
-            status: error.response.status,
-            statusText: error.response.statusText,
-            data: error.response.data,
-            headers: error.response.headers
-          })
-          
-          // Log the exact error detail for debugging
-          if (error.response.data) {
-            console.error('Server error detail:', JSON.stringify(error.response.data, null, 2))
-          }
-          
+          errMsg = `Upload failed (${error.response.status}): ${detail || 'Unknown server error'}`
         } else if (error.request) {
-          // Network error
-          errorMessage = 'Network error: Could not connect to upload service'
+          errMsg = 'Network error: Could not connect to upload service'
         } else {
-          // Client-side error
-          errorMessage = error.message || errorMessage
+          errMsg = error.message || errMsg
         }
-        
-        this.graphdbErrorMessage = errorMessage
+        this.graphdbErrorMessage = errMsg
         this.uploadStatus.rdf = 'error'
-        
       } finally {
         this.uploadingItems.delete('rdf')
       }
@@ -1133,7 +983,6 @@ export default {
       this.uploadingItems.add('shaclPrefixes')
       this.uploadStatus.shaclPrefixes = 'uploading'
       this.graphdbErrorMessage = ''
-      
       try {
         const response = await axios.post('/api/graphdb/upload-shacl-prefixes', {
           baseUrl: this.graphdbConfig.baseUrl,
@@ -1156,9 +1005,8 @@ export default {
       this.uploadingItems.add('shacl')
       this.uploadStatus.shacl = 'uploading'
       this.graphdbErrorMessage = ''
-      
       try {
-        const response = await axios.post('/api/graphdb/upload-prefixes', {
+        const response = await axios.post('/api/graphdb/upload-shacl-shapes', {
           baseUrl: this.graphdbConfig.baseUrl,
           repositoryId: this.graphdbConfig.repositoryName,
           username: this.graphdbConfig.username || null,
@@ -1179,7 +1027,6 @@ export default {
       this.uploadingItems.add('shex')
       this.uploadStatus.shex = 'uploading'
       this.graphdbErrorMessage = ''
-      
       try {
         const response = await axios.post('/api/graphdb/upload-shex', {
           baseUrl: this.graphdbConfig.baseUrl,
@@ -1202,7 +1049,6 @@ export default {
       this.uploadingItems.add('namespaces')
       this.uploadStatus.namespaces = 'uploading'
       this.graphdbErrorMessage = ''
-      
       try {
         const response = await axios.post('/api/graphdb/upload-namespaces', {
           baseUrl: this.graphdbConfig.baseUrl,
@@ -1212,7 +1058,7 @@ export default {
           graphData: {
             namespaces: Object.fromEntries(
               this.formData.customNamespaces.map(ns => [ns.prefix, ns.uri])
-                       )
+            )
           }
         })
         this.graphdbStatusMessage = response.data.message
@@ -1226,6 +1072,7 @@ export default {
     },
 
     openGraphDBWorkbench() {
+      if (!this.graphdbConfig.baseUrl) return
       const workbenchUrl = `${this.graphdbConfig.baseUrl}/`
       window.open(workbenchUrl, '_blank')
     },
@@ -1236,15 +1083,18 @@ export default {
       this.statusMessage = ''
       this.errorMessage = ''
       this.uploadingItems.clear()
-      this.uploadStatus = {
-        rdf: null,
-        shacl: null,
-        shaclPrefixes: null,
-        shex: null,
-        namespaces: null
-      }
+      this.uploadStatus.rdf = null
+      this.uploadStatus.shacl = null
+      this.uploadStatus.shaclPrefixes = null
+      this.uploadStatus.shex = null
+      this.uploadStatus.namespaces = null
       this.graphdbConfig.repositoryName = ''
       localStorage.removeItem('rdfGraphData')
+      this.selectedVisualization = ''
+      if (this.imageUrl) {
+        URL.revokeObjectURL(this.imageUrl)
+        this.imageUrl = null
+      }
     },
 
     loadStoredData() {
@@ -1252,10 +1102,6 @@ export default {
       if (storedData) {
         try {
           this.generatedData = JSON.parse(storedData)
-          // Remove auto-advance - always start at step 1
-          // if (this.hasGeneratedData) {
-          //   this.currentStepIndex = 1
-          // }
         } catch (e) {
           localStorage.removeItem('rdfGraphData')
         }
@@ -1270,16 +1116,18 @@ export default {
       this.formData.customNamespaces.splice(index, 1)
     },
 
-    selectRepository(repositoryId) {
-      this.graphdbConfig.repositoryName = repositoryId
+    addCreator() {
+      this.formData.creators.push({ fullName: '', orcid: '' })
     },
 
-    formatFileSize(bytes) {
-      if (!bytes) return '0 Bytes'
-      const k = 1024
-      const sizes = ['Bytes', 'KB', 'MB', 'GB']
-      const i = Math.floor(Math.log(bytes) / Math.log(k))
-      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
+    removeCreator(index) {
+      if (this.formData.creators.length > 1) {
+        this.formData.creators.splice(index, 1)
+      }
+    },
+
+    selectRepository(repositoryId) {
+      this.graphdbConfig.repositoryName = repositoryId
     },
 
     async downloadSpecificFile(fileType) {
@@ -1287,34 +1135,25 @@ export default {
         this.errorMessage = 'No generation ID found. Please generate RDF first.'
         return
       }
-
       try {
         const endpoint = `/api/rdf/download-${fileType}/${this.generatedData.generation_id}`
-        
-        // Make authenticated request
         const response = await axios.get(endpoint, {
           responseType: 'blob',
-          headers: {
-            'Authorization': `Bearer ${this.authStore.token}`
-          }
+          headers: this.authStore?.token
+            ? { Authorization: `Bearer ${this.authStore.token}` }
+            : {}
         })
-        
-        // Create download link
         const url = URL.createObjectURL(response.data)
         const a = document.createElement('a')
         a.href = url
-        
-        // Set filename based on Content-Disposition header or default
         const contentDisposition = response.headers['content-disposition']
         let filename = `${fileType}_${this.generatedData.graph_name}`
-        
         if (contentDisposition) {
           const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/)
           if (filenameMatch && filenameMatch[1]) {
             filename = filenameMatch[1].replace(/['"]/g, '')
           }
         } else {
-          // Set default extensions based on file type
           if (fileType.includes('preview')) {
             filename += '.png'
           } else if (fileType === 'shex') {
@@ -1323,18 +1162,14 @@ export default {
             filename += '.ttl'
           }
         }
-        
         a.download = filename
         document.body.appendChild(a)
         a.click()
         document.body.removeChild(a)
         URL.revokeObjectURL(url)
-        
         this.statusMessage = `${fileType} file downloaded successfully!`
-        
       } catch (error) {
         console.error(`Error downloading ${fileType} file:`, error)
-        
         if (error.response?.status === 404) {
           this.errorMessage = `${fileType} file not found. Make sure the file was generated.`
         } else if (error.response?.status === 401) {
@@ -1349,11 +1184,10 @@ export default {
       try {
         const response = await axios.get(`/api/rdf/download/${file.id}`, {
           responseType: 'blob',
-          headers: {
-            'Authorization': `Bearer ${this.authStore.token}`
-          }
+          headers: this.authStore?.token
+            ? { Authorization: `Bearer ${this.authStore.token}` }
+            : {}
         })
-        
         const url = URL.createObjectURL(response.data)
         const a = document.createElement('a')
         a.href = url
@@ -1373,46 +1207,34 @@ export default {
         console.warn('No GraphDB URL provided for listing repositories')
         return
       }
-
-      // Clear any previous error messages
       this.graphdbErrorMessage = ''
       this.graphdbStatusMessage = ''
-      
       this.graphdbLoading = true
       try {
-        console.log('🔍 Fetching repositories from:', this.graphdbConfig.baseUrl)
-        
+        console.log('Fetching repositories from:', this.graphdbConfig.baseUrl)
         const response = await axios.post('/api/graphdb/list-repositories', {
           baseUrl: this.graphdbConfig.baseUrl,
           username: this.graphdbConfig.username || null,
           password: this.graphdbConfig.password || null
         })
-        
-        console.log('📋 Repository response:', response.data)
-        
+        console.log('Repository response:', response.data)
         this.repositories = response.data.repositories || []
-        
         if (this.repositories.length === 0) {
           this.graphdbStatusMessage = 'No repositories found in this GraphDB instance.'
         } else {
           this.graphdbStatusMessage = `Found ${this.repositories.length} repositories.`
-          
         }
-        
       } catch (error) {
-        console.error('❌ Failed to fetch repositories:', error)
-        const errorMessage = error.response?.data?.detail || 'Failed to fetch repositories'
-        this.graphdbErrorMessage = errorMessage
+        console.error('Failed to fetch repositories:', error)
+        this.graphdbErrorMessage = error.response?.data?.detail || 'Failed to fetch repositories'
         this.repositories = []
       } finally {
-
         this.graphdbLoading = false
       }
     },
 
     async createRepository() {
       if (!this.newRepositoryName.trim()) return
-      
       this.graphdbLoading = true
       try {
         await axios.post('/api/graphdb/create-repository', {
@@ -1422,7 +1244,7 @@ export default {
           password: this.graphdbConfig.password || null
         })
         this.graphdbStatusMessage = `Repository '${this.newRepositoryName}' created successfully`
-        this.newRepositoryName = '' // Clear the input
+        this.newRepositoryName = ''
         await this.listRepositories()
       } catch (error) {
         this.graphdbErrorMessage = error.response?.data?.detail || 'Failed to create repository'
@@ -1434,7 +1256,6 @@ export default {
     async countTriples(repositoryName = null) {
       const repoName = repositoryName || this.graphdbConfig.repositoryName
       if (!repoName) return
-
       this.graphdbLoading = true
       try {
         const response = await axios.post('/api/graphdb/count-triples', {
@@ -1451,12 +1272,6 @@ export default {
       }
     },
 
-    confirmDeleteRepository(repositoryName) {
-      this.repositoryToDelete = repositoryName
-      if (!this.repositoryToDelete) return
-      this.showDeleteConfirm = true
-    },
-
     async deleteRepository() {
       this.graphdbLoading = true
       try {
@@ -1467,12 +1282,9 @@ export default {
           password: this.graphdbConfig.password || null
         })
         this.graphdbStatusMessage = `Repository '${this.repositoryToDelete}' deleted successfully`
-        
-        // Clear selection if we deleted the currently selected repository
         if (this.graphdbConfig.repositoryName === this.repositoryToDelete) {
           this.graphdbConfig.repositoryName = ''
         }
-        
         this.showDeleteConfirm = false
         this.repositoryToDelete = ''
         await this.listRepositories()
@@ -1485,7 +1297,6 @@ export default {
     },
 
     addCommonNamespace(commonNamespace) {
-      // Check if this namespace prefix already exists
       const exists = this.formData.customNamespaces.some(ns => ns.prefix === commonNamespace.prefix)
       if (!exists) {
         this.formData.customNamespaces.push({ ...commonNamespace })
@@ -1493,16 +1304,25 @@ export default {
     },
 
     handleImageError() {
+      if (this.imageUrl) {
+        URL.revokeObjectURL(this.imageUrl)
+      }
       this.imageUrl = null
       console.error('Failed to load UML diagram image')
     },
 
     async loadImagePreview(file) {
       this.loadingImage = true
-      this.imageUrl = null
+      if (this.imageUrl) {
+        URL.revokeObjectURL(this.imageUrl)
+        this.imageUrl = null
+      }
       try {
         const response = await axios.get(`/api/rdf/preview/${file.id}`, {
-          responseType: 'blob'
+          responseType: 'blob',
+          headers: this.authStore?.token
+            ? { Authorization: `Bearer ${this.authStore.token}` }
+            : {}
         })
         this.imageUrl = URL.createObjectURL(response.data)
       } catch (error) {
@@ -1531,7 +1351,6 @@ export default {
 
     async uploadSelected() {
       const uploads = []
-      
       if (this.uploadSelections.rdf && this.hasGeneratedData) {
         uploads.push(this.uploadRDFGraph())
       }
@@ -1547,12 +1366,10 @@ export default {
       if (this.uploadSelections.namespaces && this.formData.enableCustomNamespaces) {
         uploads.push(this.uploadCustomNamespaces())
       }
-
       if (uploads.length === 0) {
         this.graphdbErrorMessage = 'No items selected for upload'
         return
       }
-
       try {
         await Promise.all(uploads)
         this.graphdbStatusMessage = 'All selected items uploaded successfully'
@@ -1596,112 +1413,17 @@ export default {
     getConnectionTypeHint() {
       switch (this.connectionType) {
         case 'local':
-          return 'Use localhost when both this app and GraphDB are running directly on your computer'
+          return 'For non-Docker deployments: BioDataFuse UI and GraphDB both run directly on your machine'
         case 'docker':
-          return 'Use host.docker.internal for Docker Desktop on Mac/Windows bridge network'
+          return 'For Docker deployments on Windows/macOS: BioDataFuse UI runs in Docker, GraphDB runs on host'
         case 'docker-bridge':
-          return 'Use 172.17.0.1 for Linux Docker default bridge network'
+          return 'For Docker deployments on Linux: BioDataFuse UI runs in Docker, GraphDB runs on host'
         case 'remote':
-          return 'Use the full URL including protocol (http:// or https://) for remote GraphDB instances'
+          return 'GraphDB is running on a different server - enter the full URL'
         default:
           return ''
       }
-    },
-    
-    async loadUserProfile() {
-      // Rename this method to match the call, or keep the original name
-      await this.loadUserDefaults()
-    },
-
-    async loadUserDefaults() {
-      try {
-        // First check if user is authenticated but user data is missing
-        if (this.authStore.isAuthenticated && !this.authStore.user) {
-          console.log('🔄 User is authenticated but user data missing, fetching profile...')
-          try {
-            await this.authStore.fetchUserProfile()
-            console.log('✅ Successfully fetched user profile from API')
-          } catch (error) {
-            console.warn('⚠️ Failed to fetch user profile from API:', error)
-            // If the API call fails with 500, the token might be invalid
-            if (error.response?.status === 500) {
-              console.warn('🔄 API returned 500, token might be invalid. Clearing auth state.')
-            }
-          }
-        }
-
-        // Now try to get user info from the properly loaded auth store
-        if (this.authStore.user) {
-          const user = this.authStore.user
-          console.log('🔍 Auth store user data:', user)
-          
-          if (user.name) {
-            this.formData.authorName = user.name
-            console.log('✅ Set authorName from auth store:', user.name)
-          }
-          if (user.email) {
-            this.formData.authorEmail = user.email
-            console.log('✅ Set authorEmail from auth store:', user.email)
-          }
-          if (user.orcid) {
-            this.formData.orcid = user.orcid
-            console.log('✅ Set orcid from auth store:', user.orcid)
-          }
-        }
-
-        // Enhanced fallback: Try to decode JWT token directly
-        if (this.authStore.token && (!this.formData.authorEmail || !this.formData.authorName)) {
-          try {
-            const token = this.authStore.token
-            const payload = JSON.parse(atob(token.split('.')[1]))
-            console.log('🔍 JWT payload:', payload)
-            
-            if (payload.sub && payload.sub.includes('@') && !this.formData.authorEmail) {
-              this.formData.authorEmail = payload.sub
-              console.log('✅ Got email from JWT token:', payload.sub)
-            }
-
-            // Generate name from email if needed
-            if (this.formData.authorEmail && !this.formData.authorName) {
-              const emailParts = this.formData.authorEmail.split('@')[0]
-              const nameFromEmail = emailParts.replace(/[._-]/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
-              this.formData.authorName = nameFromEmail
-              console.log('✅ Generated name from email:', nameFromEmail)
-            }
-          } catch (jwtError) {
-            console.warn('⚠️ Failed to decode JWT token:', jwtError)
-          }
-        }
-
-        // Set reasonable fallback defaults
-        if (!this.formData.authorName) {
-          this.formData.authorName = 'BiodataFuse User'
-          console.log('🔄 Using fallback author name')
-        }
-        if (!this.formData.authorEmail) {
-          this.formData.authorEmail = 'user@biodatafuse.org'
-          console.log('🔄 Using fallback author email')
-        }
-
-        console.log('✅ Final form data:', {
-          authorName: this.formData.authorName,
-          authorEmail: this.formData.authorEmail,
-          orcid: this.formData.orcid
-        })
-        
-      } catch (error) {
-        console.warn('⚠️ Could not load user defaults:', error)
-        // Ensure we have some defaults even if everything fails
-        if (!this.formData.authorName) this.formData.authorName = 'BiodataFuse User'
-        if (!this.formData.authorEmail) this.formData.authorEmail = 'user@biodatafuse.org'
-      }
-    },
-
-    // ...existing code...
+    }
   }
 }
 </script>
-
-<style scoped>
-/* Add any component-specific styles here */
-</style>

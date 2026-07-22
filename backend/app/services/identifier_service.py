@@ -1,3 +1,4 @@
+import asyncio
 from io import BytesIO, StringIO
 from typing import List, Optional, Tuple
 
@@ -7,6 +8,30 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import models
+
+
+def _bridgedb_xref_sync(ids_df: pd.DataFrame, input_species: str, identifier_type: str):
+    """Blocking network call plus the pandas work that depends on it. Run off the event loop."""
+    bridgedb_df, bridgedb_metadata = id_mapper.bridgedb_xref(
+        identifiers=ids_df,
+        input_species=input_species,
+        input_datasource=identifier_type,
+        output_datasource="All",
+    )
+    bridgedb_df.rename(
+        columns={
+            "identifier.source": "identifier_source",
+            "target.source": "target_source",
+        },
+        inplace=True,
+    )
+    bridgedb_subset_df = bridgedb_df[
+        bridgedb_df["target_source"].isin(
+            ["Ensembl", "NCBI Gene", "PubChem Compound", "HMDB", "ChemSpider"]
+        ) & (bridgedb_df["target"] != bridgedb_df["identifier"])
+    ].sort_values(by=["identifier", "target_source"])
+
+    return bridgedb_df, bridgedb_metadata, bridgedb_subset_df
 
 
 class IdentifierService:
@@ -48,26 +73,11 @@ class IdentifierService:
             try:
                 ids_df = pd.DataFrame({"identifier": identifiers})
 
-                bridgedb_df, bridgedb_metadata = id_mapper.bridgedb_xref(
-                    identifiers=ids_df,
-                    input_species=input_species,
-                    input_datasource=identifier_type,
-                    output_datasource="All",  # You can adjust the output datasource if needed
+                loop = asyncio.get_running_loop()
+                bridgedb_df, bridgedb_metadata, bridgedb_subset_df = await loop.run_in_executor(
+                    None, _bridgedb_xref_sync, ids_df, input_species, identifier_type
                 )
-                bridgedb_df.rename(
-                    columns={
-                        "identifier.source": "identifier_source",
-                        "target.source": "target_source",
-                    },
-                    inplace=True,
-                )
-                bridgedb_subset_df = bridgedb_df[
-                    bridgedb_df["target_source"].isin(
-                        ["Ensembl", "NCBI Gene", "PubChem Compound", "HMDB", "ChemSpider"]
-                    ) & (bridgedb_df["target"] != bridgedb_df["identifier"])
-                ].sort_values(by=["identifier", "target_source"])
 
-                print(bridgedb_subset_df.head())
                 identifier_set.mapped_identifiers = bridgedb_df.to_dict(orient="index")
                 identifier_set.mapped_identifiers_subset = bridgedb_subset_df.to_dict(
                     orient="index"

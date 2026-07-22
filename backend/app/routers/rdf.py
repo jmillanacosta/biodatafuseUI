@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -53,19 +53,25 @@ async def generate_rdf(
 ):
     """Generate RDF graph from annotation data."""
     try:
-        logger.info(f"🔧 Starting RDF generation for user {current_user.id}")
+        logger.info(f"Starting RDF generation for user {current_user.id}")
         
         rdf_service = RDFService(db)
         generation_id = str(uuid.uuid4())
+        
+        # Convert creators from Pydantic models to dicts
+        creators_list = [
+            {"full_name": creator.full_name, "orcid": creator.orcid}
+            for creator in request.creators
+        ] if request.creators else []
         
         # Generate the main RDF graph using the service
         result = await rdf_service.generate_rdf_graph(
             identifier_set_id=request.identifier_set_id,
             base_uri=request.base_uri,
             version_iri=request.version_iri,
-            author_name=request.author_name,
-            author_email=request.author_email,
-            orcid=request.orcid,
+            title=request.title,
+            description=request.description,
+            creators=creators_list,
             graph_name=request.graph_name,
             generate_shacl=request.generate_shacl,
             shacl_threshold=request.shacl_threshold,
@@ -73,7 +79,7 @@ async def generate_rdf(
             generate_shex=request.generate_shex,
             shex_threshold=request.shex_threshold,
             user_id=current_user.id,
-            custom_namespaces=request.custom_namespaces if hasattr(request, 'custom_namespaces') else None,
+            custom_namespaces=request.custom_namespaces if request.custom_namespaces else None,
         )
         
         # Extract generated files from the result
@@ -97,9 +103,7 @@ async def generate_rdf(
             graph_name=request.graph_name,
             base_uri=request.base_uri,
             version_iri=request.version_iri,
-            author_name=request.author_name,
-            author_email=request.author_email,
-            orcid=request.orcid,
+            creators=creators_list,  # Store creators list instead of individual author fields
             generate_shacl=request.generate_shacl,
             shacl_threshold=request.shacl_threshold,
             generate_uml_diagram=request.generate_uml_diagram,
@@ -122,11 +126,11 @@ async def generate_rdf(
             "status": "completed"
         }
         
-        logger.info(f"✅ RDF generation completed successfully")
+        logger.info("RDF generation completed successfully")
         return response_result
         
     except Exception as e:
-        logger.error(f"❌ Error in RDF generation endpoint: {str(e)}")
+        logger.error(f"Error in RDF generation endpoint: {str(e)}")
         raise HTTPException(status_code=400, detail=str(e))
 
 
@@ -400,17 +404,18 @@ async def download_shex_preview(
 @router.get("/download-all/{generation_id}")
 async def download_all_files(
     generation_id: str,
+    background_tasks: BackgroundTasks,
     current_user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """Download all generated files as a ZIP archive"""
     generation = await get_generation_by_id(db, generation_id, current_user.id)
-    
+
     if not generation.generated_files:
         raise HTTPException(status_code=404, detail="No generated files found")
-    
+
     rdf_service = RDFService(db)
-    
+
     # Create a temporary ZIP file
     with tempfile.NamedTemporaryFile(delete=False, suffix='.zip') as temp_zip:
         with zipfile.ZipFile(temp_zip.name, 'w', zipfile.ZIP_DEFLATED) as zip_file:
@@ -419,9 +424,14 @@ async def download_all_files(
                 file_info = await rdf_service.get_file_info(file.get('id'), current_user.id)
                 if file_info and os.path.exists(file_info['path']):
                     zip_file.write(file_info['path'], file_info['name'])
-        
-        return FileResponse(
-            path=temp_zip.name,
-            filename=f"{generation.graph_name}_generated_files.zip",
-            media_type='application/zip'
-        )
+
+    # Deleting delete=False's temp file is our responsibility. FileResponse streams it
+    # before this task runs, so it's safe to remove once the response has been sent.
+    background_tasks.add_task(os.remove, temp_zip.name)
+
+    return FileResponse(
+        path=temp_zip.name,
+        filename=f"{generation.graph_name}_generated_files.zip",
+        media_type='application/zip',
+        background=background_tasks,
+    )

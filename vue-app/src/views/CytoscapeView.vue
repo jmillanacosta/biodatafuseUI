@@ -66,7 +66,7 @@
                   :disabled="loading"
                   class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white font-semibold rounded-lg shadow hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                 >
-                  <span v-if="loading" class="animate-spin mr-2">🔄</span>
+                  <span v-if="loading" class="animate-spin mr-2">◒</span>
                   <span>{{ loading ? 'Loading...' : 'Load your graph into Cytoscape' }}</span>
                 </button>
                 <li>The graph will be sent to your local Cytoscape instance via the local Cytoscape bridge.</li>
@@ -147,7 +147,7 @@
                   :disabled="loading"
                   class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white font-semibold rounded-lg shadow hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                 >
-                  <span v-if="loading" class="animate-spin mr-2">🔄</span>
+                  <span v-if="loading" class="animate-spin mr-2">◒</span>
                   <span>{{ loading ? 'Loading...' : 'Load your graph into Cytoscape' }}</span>
                 </button>
                 <li>The graph will be automatically loaded into Cytoscape via the Dockerized app on the same machine.</li>
@@ -181,6 +181,7 @@
 import { ref, onMounted } from 'vue'
 import axios from 'axios'
 import { useRouter } from 'vue-router'
+import { useQueryStore } from '@/stores/query'
 const router = useRouter()
 
 const showRemoteInstructions = ref(false)
@@ -205,7 +206,7 @@ const errorMessage = ref('')
 const loading = ref(false)
 const cytoscapeResults = ref(null)
 
-const identifierSetId = localStorage.getItem('currentIdentifierSetId')
+const identifierSetId = useQueryStore().identifierSetId
 
 // Define the URL
 const LOCAL_CYTOSCAPE_BRIDGE_URL = 'http://localhost:5001/load_graph_local';
