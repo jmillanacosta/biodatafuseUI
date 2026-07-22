@@ -2,6 +2,8 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 
+const publicOrigin = process.env.VITE_PUBLIC_ORIGIN
+
 export default defineConfig({
   appType: 'spa',
   plugins: [vue()],
@@ -13,7 +15,7 @@ export default defineConfig({
   server: {
     port: 3000,
     host: '0.0.0.0',
-    allowedHosts: [ 'biodatafuse.bigcat-bioinformatics.org' ],
+    allowedHosts: publicOrigin ? [new URL(publicOrigin).hostname] : [],
     proxy: {
       '/api': {
         target: process.env.VITE_API_URL || 'http://backend:8000',
