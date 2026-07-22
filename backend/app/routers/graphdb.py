@@ -19,12 +19,29 @@ from ..schemas import (
 )
 from ..services.rdf_service import RDFService
 from .auth import get_current_user
+import asyncio
+import functools
 import os
 import logging
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/graphdb", tags=["GraphDB"])
+
+
+def _parse_and_upload_ttl(path: str, base_url: str, repository_id: str, username, password):
+    """Blocking: parses the TTL file and POSTs it to GraphDB. Run off the event loop."""
+    import rdflib
+    g = rdflib.Graph()
+    g.parse(path, format='turtle')
+    GraphDBManager.upload_to_graphdb(
+        base_url, repository_id, username, password, g, file_format="turtle"
+    )
+
+
+async def _run_sync(fn, *args, **kwargs):
+    loop = asyncio.get_running_loop()
+    return await loop.run_in_executor(None, functools.partial(fn, *args, **kwargs))
 
 
 @router.post("/test-connection", response_model=GraphDBResponse)
@@ -165,35 +182,25 @@ async def upload_rdf_graph(
     """Upload RDF graph to GraphDB repository."""
     logger.info(f"Uploading RDF graph to repository: {request.repositoryId}")
     try:
-        import rdflib
         rdf_service = RDFService(db)
-        
+
         # Get RDF file directly from generated files
         generated_files = request.graphData.get("generated_files", [])
         rdf_file = next((f for f in generated_files if f.get("type") == "RDF"), None)
-        
+
         if not rdf_file:
             raise ValueError("No RDF file found in generated data")
-        
+
         # Get file info from database
         file_info = await rdf_service.get_file_info(rdf_file["id"], current_user.id)
         if not file_info or not os.path.exists(file_info['path']):
             raise ValueError("RDF file not found")
-        
-        # Read TTL into rdflib Graph
-        g = rdflib.Graph()
-        g.parse(file_info['path'], format='turtle')
-        
-        # Upload using your GraphDBManager
-        GraphDBManager.upload_to_graphdb(
-            request.baseUrl,
-            request.repositoryId,
-            request.username,
-            request.password,
-            g,
-            file_format="turtle"
+
+        await _run_sync(
+            _parse_and_upload_ttl,
+            file_info['path'], request.baseUrl, request.repositoryId, request.username, request.password,
         )
-        
+
         logger.info("RDF graph uploaded successfully")
         return GraphDBResponse(
             success=True,
@@ -214,41 +221,31 @@ async def upload_shacl_prefixes(
     """Upload SHACL prefixes to GraphDB repository."""
     logger.info(f"Uploading SHACL prefixes to repository: {request.repositoryId}")
     try:
-        import rdflib
         rdf_service = RDFService(db)
-        
+
         # Get SHACL file directly from generated files
         generated_files = request.graphData.get("generated_files", [])
         shacl_file = next((f for f in generated_files if f.get("type") == "SHACL"), None)
-        
+
         if not shacl_file:
             raise ValueError("No SHACL file found in generated data")
-        
+
         # Get file info from database
         file_info = await rdf_service.get_file_info(shacl_file["id"], current_user.id)
         if not file_info or not os.path.exists(file_info['path']):
             raise ValueError("SHACL file not found")
-        
-        # Read TTL into rdflib Graph
-        g = rdflib.Graph()
-        g.parse(file_info['path'], format='turtle')
-        
-        # Upload using your GraphDBManager
-        GraphDBManager.upload_to_graphdb(
-            request.baseUrl,
-            request.repositoryId,
-            request.username,
-            request.password,
-            g,
-            file_format="turtle"
+
+        await _run_sync(
+            _parse_and_upload_ttl,
+            file_info['path'], request.baseUrl, request.repositoryId, request.username, request.password,
         )
-        
+
         logger.info("SHACL prefixes uploaded successfully")
         return GraphDBResponse(
             success=True,
             message=f"SHACL prefixes uploaded to repository '{request.repositoryId}' successfully"
         )
-        
+
     except Exception as e:
         logger.error(f"Failed to upload SHACL prefixes: {str(e)}")
         raise HTTPException(status_code=400, detail=f"Failed to upload SHACL prefixes: {str(e)}"
@@ -331,35 +328,25 @@ async def upload_shex_shapes(
     """Upload ShEx shapes to GraphDB repository."""
     logger.info(f"Uploading ShEx shapes to repository: {request.repositoryId}")
     try:
-        import rdflib
         rdf_service = RDFService(db)
-        
+
         # Get ShEx file directly from generated files
         generated_files = request.graphData.get("generated_files", [])
         shex_file = next((f for f in generated_files if f.get("type") == "ShEx"), None)
-        
+
         if not shex_file:
             raise ValueError("No ShEx file found in generated data")
-        
+
         # Get file info from database
         file_info = await rdf_service.get_file_info(shex_file["id"], current_user.id)
         if not file_info or not os.path.exists(file_info['path']):
             raise ValueError("ShEx file not found")
-        
-        # Read TTL into rdflib Graph
-        g = rdflib.Graph()
-        g.parse(file_info['path'], format='turtle')
-        
-        # Upload using your GraphDBManager
-        GraphDBManager.upload_to_graphdb(
-            request.baseUrl,
-            request.repositoryId,
-            request.username,
-            request.password,
-            g,
-            file_format="turtle"
+
+        await _run_sync(
+            _parse_and_upload_ttl,
+            file_info['path'], request.baseUrl, request.repositoryId, request.username, request.password,
         )
-        
+
         logger.info("ShEx shapes uploaded successfully")
         return GraphDBResponse(
             success=True,
@@ -426,35 +413,25 @@ async def upload_shacl_prefixes_to_graphdb(
     """Upload SHACL prefixes to GraphDB repository"""
     logger.info(f"Uploading SHACL prefixes to repository: {request.repositoryId}")
     try:
-        import rdflib
         rdf_service = RDFService(db)
-        
+
         # Find SHACL prefixes file directly from generated files
         generated_files = request.graphData.get("generated_files", [])
         prefixes_file = next((f for f in generated_files if f.get("type") == "SHACL_Prefixes" or ('prefix' in f.get("name", "").lower() and 'shacl' in f.get("name", "").lower())), None)
-        
+
         if not prefixes_file:
             raise ValueError("No SHACL prefixes file found in generated data")
-        
+
         # Get file info from database
         file_info = await rdf_service.get_file_info(prefixes_file["id"], current_user.id)
         if not file_info or not os.path.exists(file_info['path']):
             raise ValueError("SHACL prefixes file not found")
-        
-        # Read TTL into rdflib Graph
-        g = rdflib.Graph()
-        g.parse(file_info['path'], format='turtle')
-        
-        # Upload using GraphDBManager
-        GraphDBManager.upload_to_graphdb(
-            request.baseUrl,
-            request.repositoryId,
-            request.username,
-            request.password,
-            g,
-            file_format="turtle"
+
+        await _run_sync(
+            _parse_and_upload_ttl,
+            file_info['path'], request.baseUrl, request.repositoryId, request.username, request.password,
         )
-        
+
         logger.info("SHACL prefixes uploaded successfully")
         return GraphDBResponse(
             success=True,

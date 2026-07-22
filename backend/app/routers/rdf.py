@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -404,17 +404,18 @@ async def download_shex_preview(
 @router.get("/download-all/{generation_id}")
 async def download_all_files(
     generation_id: str,
+    background_tasks: BackgroundTasks,
     current_user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """Download all generated files as a ZIP archive"""
     generation = await get_generation_by_id(db, generation_id, current_user.id)
-    
+
     if not generation.generated_files:
         raise HTTPException(status_code=404, detail="No generated files found")
-    
+
     rdf_service = RDFService(db)
-    
+
     # Create a temporary ZIP file
     with tempfile.NamedTemporaryFile(delete=False, suffix='.zip') as temp_zip:
         with zipfile.ZipFile(temp_zip.name, 'w', zipfile.ZIP_DEFLATED) as zip_file:
@@ -423,9 +424,14 @@ async def download_all_files(
                 file_info = await rdf_service.get_file_info(file.get('id'), current_user.id)
                 if file_info and os.path.exists(file_info['path']):
                     zip_file.write(file_info['path'], file_info['name'])
-        
-        return FileResponse(
-            path=temp_zip.name,
-            filename=f"{generation.graph_name}_generated_files.zip",
-            media_type='application/zip'
-        )
+
+    # Deleting delete=False's temp file is our responsibility. FileResponse streams it
+    # before this task runs, so it's safe to remove once the response has been sent.
+    background_tasks.add_task(os.remove, temp_zip.name)
+
+    return FileResponse(
+        path=temp_zip.name,
+        filename=f"{generation.graph_name}_generated_files.zip",
+        media_type='application/zip',
+        background=background_tasks,
+    )

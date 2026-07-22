@@ -11,7 +11,9 @@ class Neo4jService:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def load_graph_into_neo4j(self, annotations: models.Annotation, graph_dir: Path):
+    async def load_graph_into_neo4j(
+        self, annotations: models.Annotation, graph_dir: Path, uri: str, username: str, password: str
+    ):
         try:
             pygraph, error = GraphService.create_pygraph(annotations, graph_dir)
             if error:
@@ -19,9 +21,9 @@ class Neo4jService:
 
             neo4j.load_graph(
                 pygraph,
-                uri="bolt://localhost:7687",
-                username="test",
-                password="password"
+                uri=uri,
+                username=username,
+                password=password,
             )
 
             return {"success": True, "message": "Graph successfully loaded into Neo4j database."}
