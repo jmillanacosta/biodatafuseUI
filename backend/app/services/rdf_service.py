@@ -1,3 +1,5 @@
+import asyncio
+import functools
 import os
 import tempfile
 import uuid
@@ -22,12 +24,47 @@ from ..schemas import RDFGenerationResponse, GeneratedFile
 # Add logger
 logger = logging.getLogger(__name__)
 
+
+def sweep_old_rdf_generations(max_age_hours: float = 24) -> None:
+    """Remove generated RDF/SHACL/ShEx output directories older than max_age_hours.
+
+    generate_rdf_graph writes each generation to its own uuid directory under
+    tempfile.gettempdir()/biodatafuse_rdf/ with no cleanup afterwards, so this needs
+    to run periodically (called at startup) or disk fills up.
+    """
+    import shutil
+    import time
+
+    temp_dir = Path(tempfile.gettempdir()) / "biodatafuse_rdf"
+    if not temp_dir.exists():
+        return
+
+    cutoff = time.time() - (max_age_hours * 3600)
+    removed = 0
+    for entry in temp_dir.iterdir():
+        try:
+            if entry.stat().st_mtime < cutoff:
+                shutil.rmtree(entry) if entry.is_dir() else entry.unlink()
+                removed += 1
+        except OSError as e:
+            logger.warning(f"Could not remove stale RDF output {entry}: {e}")
+
+    if removed:
+        logger.info(f"Swept {removed} stale RDF generation(s) older than {max_age_hours}h")
+
+
 class RDFService:
     def __init__(self, db: AsyncSession):
         self.db = db
         self.temp_dir = Path(tempfile.gettempdir()) / "biodatafuse_rdf"
         self.temp_dir.mkdir(exist_ok=True)
         self.generated_files = {}  # In-memory for legacy, but not used for persistence
+
+    @staticmethod
+    async def _run_sync(fn, *args, **kwargs):
+        """Run a blocking call (rdflib, SHACL/ShEx generation) off the event loop."""
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(None, functools.partial(fn, *args, **kwargs))
 
     async def persist_file(self, file_id, user_id, name, path, type_):
         # Check if already exists
@@ -137,7 +174,7 @@ class RDFService:
             logger.info("Generating RDF from annotation data...")
             
             # Generate RDF
-            bdf.generate_rdf(combined_df, combined_metadata)
+            await self._run_sync(bdf.generate_rdf, combined_df, combined_metadata)
             
             # Create unique directory for this generation
             generation_id = str(uuid.uuid4())
@@ -152,7 +189,7 @@ class RDFService:
             rdf_file_path = output_dir / f"{graph_name}.ttl"
             logger.info(f"Serializing RDF graph to: {rdf_file_path}")
             
-            bdf.serialize(str(rdf_file_path), format="ttl")
+            await self._run_sync(bdf.serialize, str(rdf_file_path), format="ttl")
             file_id = str(uuid.uuid4())
             self.generated_files[file_id] = {
                 "name": f"{graph_name}.ttl",
@@ -182,7 +219,8 @@ class RDFService:
                     if generate_uml_diagram:
                         uml_file_path = output_dir / f"{graph_name}_shacl.png"
                     
-                    bdf.shacl(
+                    await self._run_sync(
+                        bdf.shacl,
                         path=str(shacl_file_path),
                         threshold=shacl_threshold,
                         uml_figure_path=str(uml_file_path) if uml_file_path else None,
@@ -219,7 +257,8 @@ class RDFService:
                     
                     
                     # Call get_shacl_prefixes
-                    get_shacl_prefixes(
+                    await self._run_sync(
+                        get_shacl_prefixes,
                         namespaces=namespaces_dict,
                         path=str(prefixes_file_path),
                         new_uris=bdf.new_uris,
@@ -285,7 +324,8 @@ class RDFService:
                     if generate_uml_diagram:
                         uml_shex_path = output_dir / f"{graph_name}_shex_diagram.png"
                     
-                    bdf.shex(
+                    await self._run_sync(
+                        bdf.shex,
                         path=str(shex_path),
                         threshold=shex_threshold,
                         uml_figure_path=str(uml_shex_path) if uml_shex_path else None

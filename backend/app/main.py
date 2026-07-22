@@ -1,8 +1,10 @@
+import asyncio
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from . import api, models, database
 from .config import get_settings
+from .services.rdf_service import sweep_old_rdf_generations
 import logging
 import time
 
@@ -60,4 +62,7 @@ async def startup_event():
     async with database.engine.begin() as conn:
         await conn.run_sync(models.Base.metadata.create_all)
     logger.info("Database tables created")
+
+    loop = asyncio.get_running_loop()
+    await loop.run_in_executor(None, sweep_old_rdf_generations)
 

@@ -1,5 +1,5 @@
-from pydantic import BaseModel, EmailStr, Extra, Field
-from typing import Optional, Dict, List
+from pydantic import BaseModel, EmailStr, Extra, Field, field_validator
+from typing import Optional, Dict, List, Any
 from datetime import datetime
 
 # User Authentication Schemas
@@ -172,12 +172,22 @@ class VisualizationResponse(BaseModel):
 # Cytoscape Schemas
 class CytoscapeResponse(BaseModel):
     identifier_set_id: int
-    cytoscape_graph: Optional[Dict[str, any]] = None
+    cytoscape_graph: Optional[Dict[str, Any]] = None
     status: str
     error_message: Optional[str] = None
-    
-    class Config:
-        arbitrary_types_allowed = True
+
+# Neo4j Schemas
+class Neo4jConnectionRequest(BaseModel):
+    uri: str
+    username: str
+    password: str
+
+    @field_validator("uri")
+    @classmethod
+    def validate_uri_scheme(cls, value: str) -> str:
+        if not value.startswith(("bolt://", "bolt+s://", "neo4j://", "neo4j+s://")):
+            raise ValueError("uri must start with bolt://, bolt+s://, neo4j://, or neo4j+s://")
+        return value
 
 
 # RDF Generation Schemas

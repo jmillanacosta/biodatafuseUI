@@ -1,5 +1,7 @@
 import asyncio
+import functools
 import json
+import logging
 import os
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple
@@ -33,6 +35,21 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from .. import models
+
+logger = logging.getLogger(__name__)
+
+
+def _call_pubchem_and_clean_cache(bridgedb_df: pd.DataFrame):
+    """pyBiodatafuse writes a local cache file for pubchem; remove it after the call."""
+    try:
+        return pubchem.get_protein_compound_screened(bridgedb_df=bridgedb_df)
+    finally:
+        cache_file = "pubchem_cache_results.json"
+        if os.path.exists(cache_file):
+            try:
+                os.remove(cache_file)
+            except OSError:
+                pass
 
 
 class DataSourceService:
@@ -361,6 +378,39 @@ class DataSourceService:
         
         return results
 
+    # ========================================================================
+    # DATASOURCE DISPATCH TABLE
+    # ========================================================================
+    # Every source here follows the same shape: call with bridgedb_df (and
+    # map_name where needed), get back (df, metadata). disgenet and
+    # opentargets_disease_compound are handled separately in
+    # _process_selected_sources because they depend on each other's output.
+    # ========================================================================
+    _SOURCE_HANDLERS = {
+        "bgee": lambda bridgedb_df, map_name: bgee.get_gene_expression(bridgedb_df=bridgedb_df),
+        "minerva": lambda bridgedb_df, map_name: minerva.get_gene_pathways(bridgedb_df=bridgedb_df, map_name=map_name),
+        "wikipathways_pathways": lambda bridgedb_df, map_name: wikipathways.get_gene_wikipathways(bridgedb_df=bridgedb_df),
+        "wikipathways_interactions": lambda bridgedb_df, map_name: wikipathways.get_gene_wikipathways(bridgedb_df=bridgedb_df, query_interactions=True),
+        "opentargets_reactome": lambda bridgedb_df, map_name: opentargets.get_gene_reactome_pathways(bridgedb_df=bridgedb_df),
+        "kegg": lambda bridgedb_df, map_name: kegg.get_pathways(bridgedb_df=bridgedb_df),
+        "opentargets_go": lambda bridgedb_df, map_name: opentargets.get_gene_go_process(bridgedb_df=bridgedb_df),
+        "opentargets_gene_compound": lambda bridgedb_df, map_name: opentargets.get_gene_compound_interactions(bridgedb_df=bridgedb_df),
+        "pubchem_assays": lambda bridgedb_df, map_name: _call_pubchem_and_clean_cache(bridgedb_df),
+        "molmedb_gene": lambda bridgedb_df, map_name: molmedb.get_gene_compound_inhibitor(bridgedb_df=bridgedb_df),
+        "molmedb_compounds": lambda bridgedb_df, map_name: molmedb.get_compound_gene_inhibitor(bridgedb_df=bridgedb_df),
+        "aop_wiki_rdf": lambda bridgedb_df, map_name: aopwiki.get_aops(bridgedb_df=bridgedb_df),
+        "stringdb": lambda bridgedb_df, map_name: stringdb.get_ppi(bridgedb_df=bridgedb_df),
+        "intact_gene_interactions": lambda bridgedb_df, map_name: intact.get_gene_interactions(bridgedb_df=bridgedb_df),
+        "intact_compound_interactions": lambda bridgedb_df, map_name: intact.get_compound_interactions(bridgedb_df=bridgedb_df),
+        "mitocarta": lambda bridgedb_df, map_name: mitocarta.get_gene_mito_pathways(
+            bridgedb_df=bridgedb_df,
+            mitocarta_file="Human.MitoCarta3.0.xls",
+            filename="human_mitocarta3.0.xls",
+            species="hsapiens",
+            sheet_name="A Human MitoCarta3.0",
+        ),
+    }
+
     async def create_annotations_for_identifier_set(
         self,
         set_id: int,
@@ -391,10 +441,15 @@ class DataSourceService:
             raise ValueError (f"Error loading mapped_identifiers_subset: {e}")
         if not bridgedb_df.empty:
             try:
-                combined_df, combined_metadata, opentargets_df, captured_warnings = await self._process_selected_sources(
-                    bridgedb_df=bridgedb_df,
-                    bridgedb_metadata=bridgedb_metadata,            
-                    datasources=datasources,
+                loop = asyncio.get_running_loop()
+                combined_df, combined_metadata, opentargets_df, captured_warnings = await loop.run_in_executor(
+                    None,
+                    functools.partial(
+                        self._process_selected_sources,
+                        bridgedb_df=bridgedb_df,
+                        bridgedb_metadata=bridgedb_metadata,
+                        datasources=datasources,
+                    ),
                 )
 
                 # Store results in database
@@ -410,26 +465,33 @@ class DataSourceService:
                 await self.db.refresh(annotation)
 
             except Exception as e:
+                logger.exception(f"Annotation failed for identifier set {set_id}")
                 annotation.status = "error"
                 annotation.error_message = str(e)
                 await self.db.commit()
-
+        else:
+            annotation.status = "error"
+            annotation.error_message = "No identifier mappings available to annotate. Check your input identifiers and species."
             await self.db.commit()
 
-            return annotation
+        return annotation
 
-    async def _process_selected_sources(
+    def _process_selected_sources(
         self,
         bridgedb_df: pd.DataFrame,
         bridgedb_metadata: List[dict],
         datasources: List[Dict],  # List of {source: str, api_key: Optional[str], map_name: Optional[str]}
     ) -> Tuple[pd.DataFrame, Dict, str, pd.DataFrame, Dict]:
-
-        """Process selected data sources"""
+        """Process selected data sources. Synchronous and CPU/network-heavy by design:
+        callers must run this via an executor, not await it directly."""
         dataframes = []
         metadata = []
         opentargets_df = None
-        # metadata = {"sources_processed": [], "source_counts": {}, "warnings": []}
+        disgenet_df = None
+        source_failures = []
+
+        # DisGeNET must run before opentargets_disease_compound, which depends on its output.
+        datasources = sorted(datasources, key=lambda d: d["source"] != "disgenet")
 
         try:
             # Capture any warnings generated by the pyBiodatafuse package function call
@@ -443,124 +505,32 @@ class DataSourceService:
                     map_name = source_info.get("map_name")
                     try:
                         if source_name == "disgenet":
-
-                            disgenet_df, disgenet_metadata =disgenet.get_gene_disease(
+                            disgenet_df, disgenet_metadata = disgenet.get_gene_disease(
                                 api_key=api_key, bridgedb_df=bridgedb_df
                             )
                             dataframes.append(disgenet_df)
                             metadata.append(disgenet_metadata)
                         elif source_name == "opentargets_disease_compound":
+                            if disgenet_df is None:
+                                raise ValueError(
+                                    "OpenTargets disease-compound annotation requires "
+                                    "DisGeNET results; select DisGeNET as a data source too."
+                                )
                             disease_mapping_df = create_harmonized_input_file(disgenet_df, constants.DISGENET_DISEASE_COL, "EFO", "UMLS")
                             opentargets_df, opentargets_metadata = opentargets.get_disease_compound_interactions(
                                 disease_mapping_df
                             )
                             metadata.append(opentargets_metadata)
-                        elif source_name == "bgee":
-                            bgee_df, bgee_metadata = bgee.get_gene_expression(
-                                bridgedb_df=bridgedb_df
-                            )
-                            dataframes.append(bgee_df)
-                            metadata.append(bgee_metadata)
-                        elif source_name == "minerva":
-                            minerva_df, minerva_metadata = minerva.get_gene_pathways(
-                                bridgedb_df=bridgedb_df, map_name=map_name
-                            )
-                            dataframes.append(minerva_df)
-                            metadata.append(minerva_metadata)
-                        elif source_name == "wikipathways_pathways":
-                            wikipathways_df, wikipathways_metadata = wikipathways.get_gene_wikipathways(
-                                bridgedb_df=bridgedb_df
-                            )
-                            dataframes.append(wikipathways_df)
-                            metadata.append(wikipathways_metadata)
-                        elif source_name == "wikipathways_interactions":
-                            wikipathways_mol_df, wikipathways_mol_metadata = wikipathways.get_gene_wikipathways(
-                                bridgedb_df=bridgedb_df, query_interactions=True
-                            )
-                            dataframes.append(wikipathways_mol_df)
-                            metadata.append(wikipathways_mol_metadata)
-                        elif source_name == "opentargets_reactome":
-                            opentargets_reactome_df, opentargets_reactome_metadata = opentargets.get_gene_reactome_pathways(
-                                bridgedb_df=bridgedb_df
-                            ) 
-                            dataframes.append(opentargets_reactome_df)
-                            metadata.append(opentargets_reactome_metadata)
-                        elif source_name == "kegg":
-                            kegg_df, kegg_metadata = kegg.get_pathways(
-                                bridgedb_df=bridgedb_df
-                            )
-                            dataframes.append(kegg_df)
-                            metadata.append(kegg_metadata)
-                        elif source_name == "opentargets_go":
-                            opentargets_go_df, opentargets_go_metadata = opentargets.get_gene_go_process(
-                                bridgedb_df=bridgedb_df
-                            )
-                            dataframes.append(opentargets_go_df)
-                            metadata.append(opentargets_go_metadata)
-                        elif source_name == "opentargets_gene_compound":
-                            opentargets_compound_df, opentargets_compound_metadata = opentargets.get_gene_compound_interactions(
-                                bridgedb_df=bridgedb_df
-                            )
-                            dataframes.append(opentargets_compound_df)
-                            metadata.append(opentargets_compound_metadata)
-                        elif source_name == "pubchem_assays":
-                            pubchem_assay_df, pubchem_assay_metadata = pubchem.get_protein_compound_screened(
-                                bridgedb_df=bridgedb_df
-                            )
-                            dataframes.append(pubchem_assay_df)
-                            metadata.append(pubchem_assay_metadata)
-                            # Clean up pubchem cache file created by pyBiodatafuse
-                            cache_file = "pubchem_cache_results.json"
-                            if os.path.exists(cache_file):
-                                try:
-                                    os.remove(cache_file)
-                                except Exception:
-                                    pass  # Ignore cleanup errors
-                        elif source_name == "molmedb_gene":
-                            inhibitor_df, inhibitor_metadata = molmedb.get_gene_compound_inhibitor(bridgedb_df=bridgedb_df)
-                            dataframes.append(inhibitor_df)
-                            metadata.append(inhibitor_metadata)
-                        elif source_name == "molmedb_compounds":
-                            molmedb_transporter_inhibited_df, molmedb_transporter_inhibited_metadata = molmedb.get_compound_gene_inhibitor(bridgedb_df=bridgedb_df)
-                            dataframes.append(molmedb_transporter_inhibited_df)
-                            metadata.append(molmedb_transporter_inhibited_metadata)
-                        elif source_name == "aop_wiki_rdf": #TODO: needs to be updated
-                            aopwiki_df, aopwiki_metadata = aopwiki.get_aops(
-                                bridgedb_df=bridgedb_df)
-                            dataframes.append(aopwiki_df)
-                            metadata.append(aopwiki_metadata)
-                        elif source_name == "stringdb":
-                            ppi_df, ppi_metadata = stringdb.get_ppi(bridgedb_df=bridgedb_df)
-                            dataframes.append(ppi_df)
-                            metadata.append(ppi_metadata)
-                        elif source_name == "intact_gene_interactions":
-                            intact_gene_df, intact_gene_metadata = intact.get_gene_interactions(
-                                bridgedb_df=bridgedb_df
-                            )
-                            dataframes.append(intact_gene_df)
-                            metadata.append(intact_gene_metadata)
-                        elif source_name == "intact_compound_interactions":
-                            intact_compound_df, intact_compound_metadata = intact.get_compound_interactions(
-                                bridgedb_df=bridgedb_df
-                            )
-                            dataframes.append(intact_compound_df)
-                            metadata.append(intact_compound_metadata)
-                        elif source_name == "mitocarta":
-                            mitocarta_df, mitocarta_metadata = mitocarta.get_gene_mito_pathways(
-                                bridgedb_df=bridgedb_df,
-                                mitocarta_file="Human.MitoCarta3.0.xls",
-                                filename="human_mitocarta3.0.xls",
-                                species="hsapiens",
-                                sheet_name="A Human MitoCarta3.0"
-                            )
-                            dataframes.append(mitocarta_df)
-                            metadata.append(mitocarta_metadata)
+                        elif source_name in self._SOURCE_HANDLERS:
+                            df, source_metadata = self._SOURCE_HANDLERS[source_name](bridgedb_df, map_name)
+                            dataframes.append(df)
+                            metadata.append(source_metadata)
                         else:
                             continue
 
                     except Exception as e:
-                        f"Error processing {source_name}: {str(e)}"
-
+                        logger.exception(f"Error processing data source '{source_name}'")
+                        source_failures.append(f"{source_name}: {str(e)}")
                         continue
 
             warning_messages = [str(w.message) for w in caught_warnings]
@@ -572,8 +542,7 @@ class DataSourceService:
             # List of potenitail metadata
             combined_metadata = create_or_append_to_metadata(bridgedb_metadata, metadata)
 
-            # return combined_df, combined_metadata, pygraph, opentargets_df, warning_messages
-            return combined_df, combined_metadata, opentargets_df, filtered_warnings            
+            return combined_df, combined_metadata, opentargets_df, filtered_warnings + source_failures
 
         except Exception as e:
             raise ValueError(f"Error processing data sources: {str(e)}")
