@@ -693,6 +693,7 @@
 <script>
 import axios from 'axios'
 import { useAuthStore } from '@/stores/auth'
+import { useQueryStore } from '@/stores/query'
 import { PUBLIC_ORIGIN } from '@/config'
 
 export default {
@@ -700,7 +701,8 @@ export default {
 
   setup() {
     const authStore = useAuthStore()
-    return { authStore, publicOrigin: PUBLIC_ORIGIN }
+    const queryStore = useQueryStore()
+    return { authStore, queryStore, publicOrigin: PUBLIC_ORIGIN }
   },
 
   data() {
@@ -859,7 +861,7 @@ export default {
       this.errorMessage = ''
       this.statusMessage = ''
       try {
-        const identifierSetId = localStorage.getItem('currentIdentifierSetId')
+        const identifierSetId = this.queryStore.identifierSetId
         if (!identifierSetId || isNaN(Number(identifierSetId))) {
           throw new Error('No valid identifier set found. Please complete the previous steps in the query builder.')
         }
@@ -1004,7 +1006,7 @@ export default {
       this.uploadStatus.shacl = 'uploading'
       this.graphdbErrorMessage = ''
       try {
-        const response = await axios.post('/api/graphdb/upload-prefixes', {
+        const response = await axios.post('/api/graphdb/upload-shacl-shapes', {
           baseUrl: this.graphdbConfig.baseUrl,
           repositoryId: this.graphdbConfig.repositoryName,
           username: this.graphdbConfig.username || null,

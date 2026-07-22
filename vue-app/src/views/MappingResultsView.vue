@@ -178,6 +178,7 @@ import { ref, onMounted, computed } from 'vue'
 import { ExclamationCircleIcon, ArrowRightIcon } from '@heroicons/vue/24/outline'
 import axios from 'axios'
 import { useRouter } from 'vue-router'
+import { useQueryStore } from '@/stores/query'
 
 const router = useRouter()
 const loading = ref(true)
@@ -194,7 +195,7 @@ const steps = [
 const currentStep = ref(1)
 
 // Get identifier set ID from localStorage
-const identifierSetId = localStorage.getItem('currentIdentifierSetId')
+const identifierSetId = useQueryStore().identifierSetId
 
 onMounted(async () => {
   if (!identifierSetId) {

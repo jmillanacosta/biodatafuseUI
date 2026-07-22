@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import axios from 'axios'
+import { useQueryStore } from './query'
 
 // Configure axios defaults - remove direct baseURL to use proxy
 // axios.defaults.baseURL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
@@ -65,6 +66,7 @@ export const useAuthStore = defineStore('auth', {
       this.user = null
       localStorage.removeItem('token')
       delete axios.defaults.headers.common['Authorization']
+      useQueryStore().clear()
     },
 
     async login(email, password) {

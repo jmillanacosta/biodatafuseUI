@@ -181,6 +181,7 @@
 import { ref, onMounted } from 'vue'
 import axios from 'axios'
 import { useRouter } from 'vue-router'
+import { useQueryStore } from '@/stores/query'
 const router = useRouter()
 
 const showRemoteInstructions = ref(false)
@@ -205,7 +206,7 @@ const errorMessage = ref('')
 const loading = ref(false)
 const cytoscapeResults = ref(null)
 
-const identifierSetId = localStorage.getItem('currentIdentifierSetId')
+const identifierSetId = useQueryStore().identifierSetId
 
 // Define the URL
 const LOCAL_CYTOSCAPE_BRIDGE_URL = 'http://localhost:5001/load_graph_local';

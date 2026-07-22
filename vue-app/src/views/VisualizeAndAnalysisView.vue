@@ -197,7 +197,7 @@
         <!-- Summary Output -->
         <div v-if="graphSummary" class="bg-gray-50 p-4 rounded-md border border-gray-200 mb-4">
           <h4 class="text-lg font-semibold mb-2 text-gray-800">Graph Summary</h4>
-          <div v-html="graphSummary.summary_html" class="prose"></div>  
+          <div v-html="sanitizedSummaryHtml" class="prose"></div>
         </div>
 
         <!-- Node Plot -->
@@ -245,6 +245,8 @@ import { ref, watch, computed } from 'vue'
 import { ArrowRightIcon } from '@heroicons/vue/24/outline'
 import { useRouter } from 'vue-router'
 import axios from 'axios'
+import DOMPurify from 'dompurify'
+import { useQueryStore } from '@/stores/query'
 
 const router = useRouter()
 
@@ -319,13 +321,17 @@ function handleContinue() {
   }
 }
 
-const identifierSetId = localStorage.getItem('currentIdentifierSetId')
+const identifierSetId = useQueryStore().identifierSetId
 console.log("Using set ID:", identifierSetId)
 
 const graphSummary = ref(null)
 const nodePlotImage = ref(null)
 const edgePlotImage = ref(null)
 const analysisError = ref("")
+
+const sanitizedSummaryHtml = computed(() =>
+  graphSummary.value ? DOMPurify.sanitize(graphSummary.value.summary_html) : ""
+)
 
 async function fetchGraphSummary() {
   graphSummary.value = null

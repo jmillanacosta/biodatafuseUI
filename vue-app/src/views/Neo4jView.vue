@@ -143,6 +143,7 @@
 import { ref } from 'vue'
 import axios from 'axios'
 import { useRouter } from 'vue-router'
+import { useQueryStore } from '@/stores/query'
 
 const router = useRouter()
 const uri = ref('bolt://localhost:7687')
@@ -152,7 +153,7 @@ const password = ref('password')
 const statusMessage = ref('')
 const errorMessage = ref('')
 const loading = ref(false)
-const identifierSetId = localStorage.getItem('currentIdentifierSetId')
+const identifierSetId = useQueryStore().identifierSetId
 const showNeo4jHelp = ref(false)
 
 const loadNeo4jGraph = async () => {
