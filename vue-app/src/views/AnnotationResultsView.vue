@@ -230,6 +230,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ExclamationCircleIcon, ArrowRightIcon } from '@heroicons/vue/24/outline'
 import axios from 'axios'
+import { useQueryStore } from '@/stores/query'
 
 const router = useRouter()
 const loading = ref(true)
@@ -239,7 +240,7 @@ const currentAnnotationPage = ref(1)
 const rowsPerAnnotationPage = 5
 
 // Get identifier set ID from localStorage
-const identifierSetId = localStorage.getItem('currentIdentifierSetId')
+const identifierSetId = useQueryStore().identifierSetId
 
 const steps = [
   { name: 'Input Identifiers', status: 'complete' },

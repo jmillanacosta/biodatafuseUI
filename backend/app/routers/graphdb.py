@@ -212,14 +212,14 @@ async def upload_rdf_graph(
         raise HTTPException(status_code=400, detail=f"Failed to upload RDF graph: {str(e)}")
 
 
-@router.post("/upload-prefixes", response_model=GraphDBResponse)
-async def upload_shacl_prefixes(
+@router.post("/upload-shacl-shapes", response_model=GraphDBResponse)
+async def upload_shacl_shapes(
     request: GraphDBUploadRequest,
     current_user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Upload SHACL prefixes to GraphDB repository."""
-    logger.info(f"Uploading SHACL prefixes to repository: {request.repositoryId}")
+    """Upload SHACL shapes to GraphDB repository."""
+    logger.info(f"Uploading SHACL shapes to repository: {request.repositoryId}")
     try:
         rdf_service = RDFService(db)
 
@@ -240,15 +240,15 @@ async def upload_shacl_prefixes(
             file_info['path'], request.baseUrl, request.repositoryId, request.username, request.password,
         )
 
-        logger.info("SHACL prefixes uploaded successfully")
+        logger.info("SHACL shapes uploaded successfully")
         return GraphDBResponse(
             success=True,
-            message=f"SHACL prefixes uploaded to repository '{request.repositoryId}' successfully"
+            message=f"SHACL shapes uploaded to repository '{request.repositoryId}' successfully"
         )
 
     except Exception as e:
-        logger.error(f"Failed to upload SHACL prefixes: {str(e)}")
-        raise HTTPException(status_code=400, detail=f"Failed to upload SHACL prefixes: {str(e)}"
+        logger.error(f"Failed to upload SHACL shapes: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Failed to upload SHACL shapes: {str(e)}"
         )
 
 

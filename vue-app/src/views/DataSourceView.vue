@@ -184,6 +184,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { ExclamationCircleIcon, ArrowRightIcon } from '@heroicons/vue/24/outline'
 import axios from 'axios'
 import { useRouter } from 'vue-router'
+import { useQueryStore } from '@/stores/query'
 
 const router = useRouter()
 const availableSources = ref([])
@@ -206,7 +207,7 @@ const steps = [
 const currentStep = ref(2)
 
 // Get identifier set ID from localStorage
-const identifierSetId = localStorage.getItem('currentIdentifierSetId')
+const identifierSetId = useQueryStore().identifierSetId
 
 // Form validation
 const isFormValid = computed(() => {
