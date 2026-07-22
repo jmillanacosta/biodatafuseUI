@@ -53,7 +53,7 @@ async def generate_rdf(
 ):
     """Generate RDF graph from annotation data."""
     try:
-        logger.info(f"🔧 Starting RDF generation for user {current_user.id}")
+        logger.info(f"Starting RDF generation for user {current_user.id}")
         
         rdf_service = RDFService(db)
         generation_id = str(uuid.uuid4())
@@ -126,11 +126,11 @@ async def generate_rdf(
             "status": "completed"
         }
         
-        logger.info(f"✅ RDF generation completed successfully")
+        logger.info("RDF generation completed successfully")
         return response_result
         
     except Exception as e:
-        logger.error(f"❌ Error in RDF generation endpoint: {str(e)}")
+        logger.error(f"Error in RDF generation endpoint: {str(e)}")
         raise HTTPException(status_code=400, detail=str(e))
 
 

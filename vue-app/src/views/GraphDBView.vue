@@ -73,13 +73,13 @@
                 <input
                   type="url"
                   v-model="formData.baseUri"
-                  placeholder="Base URI (e.g., https://biodatafuse.org/example/)"
+                  placeholder="Base URI (e.g., https://biodatafuse.bigcat-bioinformatics.org/example/)"
                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
                 <input
                   type="url"
                   v-model="formData.versionIri"
-                  placeholder="Version IRI (e.g., https://biodatafuse.org/example/your_graph.ttl)"
+                  placeholder="Version IRI (e.g., https://biodatafuse.bigcat-bioinformatics.org/example/your_graph.ttl)"
                   class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 />
                 <input
@@ -408,7 +408,7 @@
                 </div>
 
                 <div class="mt-6 p-4 bg-blue-50 rounded-lg">
-                  <h6 class="font-semibold text-blue-900 mb-2">💡 Tips:</h6>
+                  <h6 class="font-semibold text-blue-900 mb-2">Tips:</h6>
                   <ul class="list-disc list-inside space-y-1 text-sm text-blue-800">
                     <li>Start with a simple SPARQL query like: <code class="bg-blue-100 px-1 rounded">SELECT ?s ?p ?o WHERE { ?s ?p ?o } LIMIT 10</code></li>
                     <li>Check the "Namespaces" section to see all imported prefixes</li>
@@ -499,10 +499,10 @@
                       <!-- Connection Status -->
                       <div v-if="connectionStatus" class="mt-2 text-sm">
                         <div v-if="connectionStatus.type === 'success'" class="text-green-600 flex items-center">
-                          ✓ Connected successfully
+                          Connected successfully
                         </div>
                         <div v-else class="text-red-600">
-                          ✗ {{ connectionStatus.message }}
+                          {{ connectionStatus.message }}
                         </div>
                       </div>
                     </div>
@@ -578,7 +578,7 @@
                       <div class="font-medium text-gray-900">RDF Graph</div>
                       <div class="text-sm text-gray-500">Core biological data</div>
                     </div>
-                    <span v-if="uploadStatus.rdf === 'success'" class="ml-auto text-green-600 text-sm">✓</span>
+                    <span v-if="uploadStatus.rdf === 'success'" class="ml-auto text-green-600 text-sm">Uploaded</span>
                   </label>
 
                   <label class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer" :class="{ 'opacity-50': !formData.generateShacl }">
@@ -587,7 +587,7 @@
                       <div class="font-medium text-gray-900">SHACL Shapes</div>
                       <div class="text-sm text-gray-500">Data validation schemas</div>
                     </div>
-                    <span v-if="uploadStatus.shacl === 'success'" class="ml-auto text-green-600 text-sm">✓</span>
+                    <span v-if="uploadStatus.shacl === 'success'" class="ml-auto text-green-600 text-sm">Uploaded</span>
                   </label>
 
                   <label class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer" :class="{ 'opacity-50': !formData.generateShacl }">
@@ -596,7 +596,7 @@
                       <div class="font-medium text-gray-900">SHACL Prefixes</div>
                       <div class="text-sm text-gray-500">Namespace definitions</div>
                     </div>
-                    <span v-if="uploadStatus.shaclPrefixes === 'success'" class="ml-auto text-green-600 text-sm">✓</span>
+                    <span v-if="uploadStatus.shaclPrefixes === 'success'" class="ml-auto text-green-600 text-sm">Uploaded</span>
                   </label>
 
                   <label class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer" :class="{ 'opacity-50': !formData.generateShex }">
@@ -605,7 +605,7 @@
                       <div class="font-medium text-gray-900">ShEx Shapes</div>
                       <div class="text-sm text-gray-500">Shape expressions</div>
                     </div>
-                    <span v-if="uploadStatus.shex === 'success'" class="ml-auto text-green-600 text-sm">✓</span>
+                    <span v-if="uploadStatus.shex === 'success'" class="ml-auto text-green-600 text-sm">Uploaded</span>
                   </label>
 
                   <label class="flex items-center p-3 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer" :class="{ 'opacity-50': !formData.enableCustomNamespaces }">
@@ -614,7 +614,7 @@
                       <div class="font-medium text-gray-900">Custom Namespaces</div>
                       <div class="text-sm text-gray-500">SPARQL prefixes</div>
                     </div>
-                    <span v-if="uploadStatus.namespaces === 'success'" class="ml-auto text-green-600 text-sm">✓</span>
+                    <span v-if="uploadStatus.namespaces === 'success'" class="ml-auto text-green-600 text-sm">Uploaded</span>
                   </label>
                 </div>
 
@@ -705,8 +705,8 @@ export default {
   data() {
     return {
       formData: {
-        baseUri: 'https://biodatafuse.org/example/',
-        versionIri: 'https://biodatafuse.org/example/your_graph.ttl',
+        baseUri: 'https://biodatafuse.bigcat-bioinformatics.org/example/',
+        versionIri: 'https://biodatafuse.bigcat-bioinformatics.org/example/your_graph.ttl',
         title: '',
         description: '',
         creators: [{ fullName: '', orcid: '' }],
@@ -915,11 +915,11 @@ export default {
           password: this.graphdbConfig.password || null
         }
         const response = await axios.post('/api/graphdb/test-connection', requestData)
-        console.log('✔ Frontend: Connection test successful:', response.data)
+        console.log('Frontend: Connection test successful:', response.data)
         this.connectionStatus = { type: 'success', message: response.data.message }
         await this.listRepositories()
       } catch (error) {
-        console.error('❌ Frontend: Connection test failed:', error)
+        console.error('Frontend: Connection test failed:', error)
         if (error.response) {
           const errorMsg = error.response.data?.detail || 'Connection failed. Please check your settings.'
           this.connectionStatus = { type: 'error', message: errorMsg }
@@ -955,11 +955,11 @@ export default {
           graphData: this.generatedData
         }
         const response = await axios.post('/api/graphdb/upload-rdf', payload)
-        console.log('✔ RDF upload successful:', response.data)
+        console.log('RDF upload successful:', response.data)
         this.graphdbStatusMessage = response.data.message || 'RDF graph uploaded successfully'
         this.uploadStatus.rdf = 'success'
       } catch (error) {
-        console.error('❌ RDF upload failed:', error)
+        console.error('RDF upload failed:', error)
         let errMsg = 'Failed to upload RDF graph'
         if (error.response) {
           const detail = error.response.data?.detail || error.response.data?.message
@@ -1208,13 +1208,13 @@ export default {
       this.graphdbStatusMessage = ''
       this.graphdbLoading = true
       try {
-        console.log('🔍 Fetching repositories from:', this.graphdbConfig.baseUrl)
+        console.log('Fetching repositories from:', this.graphdbConfig.baseUrl)
         const response = await axios.post('/api/graphdb/list-repositories', {
           baseUrl: this.graphdbConfig.baseUrl,
           username: this.graphdbConfig.username || null,
           password: this.graphdbConfig.password || null
         })
-        console.log('📋 Repository response:', response.data)
+        console.log('Repository response:', response.data)
         this.repositories = response.data.repositories || []
         if (this.repositories.length === 0) {
           this.graphdbStatusMessage = 'No repositories found in this GraphDB instance.'
@@ -1222,7 +1222,7 @@ export default {
           this.graphdbStatusMessage = `Found ${this.repositories.length} repositories.`
         }
       } catch (error) {
-        console.error('❌ Failed to fetch repositories:', error)
+        console.error('Failed to fetch repositories:', error)
         this.graphdbErrorMessage = error.response?.data?.detail || 'Failed to fetch repositories'
         this.repositories = []
       } finally {

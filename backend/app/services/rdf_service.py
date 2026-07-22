@@ -79,7 +79,7 @@ class RDFService:
     ) -> RDFGenerationResponse:
         """Generate RDF graph from annotation data."""
         try:
-            logger.info(f"🚀 Starting RDF generation for identifier_set_id: {identifier_set_id}")
+            logger.info(f"Starting RDF generation for identifier_set_id: {identifier_set_id}")
             
             # Get identifier set and annotations
             result = await self.db.execute(
@@ -88,11 +88,11 @@ class RDFService:
             identifier_set = result.scalar_one_or_none()
             
             if not identifier_set:
-                logger.error(f"❌ Identifier set {identifier_set_id} not found")
+                logger.error(f"Identifier set {identifier_set_id} not found")
                 raise ValueError("Identifier set not found")
             
             if user_id and identifier_set.user_id != user_id:
-                logger.error(f"❌ User {user_id} not authorized to access identifier set {identifier_set_id}")
+                logger.error(f"User {user_id} not authorized to access identifier set {identifier_set_id}")
                 raise ValueError("Not authorized to access this identifier set")
             
             # Get annotation data - get the most recent one if multiple exist
@@ -105,16 +105,16 @@ class RDFService:
             annotation = result.scalar_one_or_none()
             
             if not annotation or not annotation.combined_df:
-                logger.error(f"❌ No annotation data found for identifier set {identifier_set_id}")
+                logger.error(f"No annotation data found for identifier set {identifier_set_id}")
                 raise ValueError("No annotation data found for this identifier set")
             
-            logger.info(f"📊 Found annotation data, converting to DataFrame...")
+            logger.info("Found annotation data, converting to DataFrame...")
             
             # Convert data to DataFrame
             combined_df = pd.DataFrame.from_dict(annotation.combined_df, orient='index')
             combined_metadata = annotation.combined_metadata or []
             
-            logger.info(f"🧬 Creating BDFGraph instance...")
+            logger.info("Creating BDFGraph instance...")
             
             # Convert creators to the format expected by BDFGraph
             # creators is a list of {"full_name": str, "orcid": str}
@@ -123,7 +123,7 @@ class RDFService:
                 for creator in creators
             ] if creators else None
             
-            logger.info(f"📝 Creators: {creators_dict}")
+            logger.info(f"Creators: {creators_dict}")
             
             # Create BDFGraph instance with the new creators parameter
             bdf = BDFGraph(
@@ -134,7 +134,7 @@ class RDFService:
                 creators=creators_dict,
             )
             
-            logger.info(f"📈 Generating RDF from annotation data...")
+            logger.info("Generating RDF from annotation data...")
             
             # Generate RDF
             bdf.generate_rdf(combined_df, combined_metadata)
@@ -144,13 +144,13 @@ class RDFService:
             output_dir = self.temp_dir / generation_id
             output_dir.mkdir(exist_ok=True)
 
-            logger.info(f"📁 Created output directory: {output_dir}")
+            logger.info(f"Created output directory: {output_dir}")
 
             generated_files = []
 
             # Serialize RDF graph
             rdf_file_path = output_dir / f"{graph_name}.ttl"
-            logger.info(f"💾 Serializing RDF graph to: {rdf_file_path}")
+            logger.info(f"Serializing RDF graph to: {rdf_file_path}")
             
             bdf.serialize(str(rdf_file_path), format="ttl")
             file_id = str(uuid.uuid4())
@@ -170,12 +170,12 @@ class RDFService:
                 size=rdf_file_path.stat().st_size
             ))
 
-            logger.info(f"✅ RDF graph serialized successfully")
+            logger.info("RDF graph serialized successfully")
 
             # Generate SHACL if requested
             if generate_shacl:
                 try:
-                    logger.info(f"🔍 Generating SHACL shapes with threshold: {shacl_threshold}")
+                    logger.info(f"Generating SHACL shapes with threshold: {shacl_threshold}")
                     
                     shacl_file_path = output_dir / f"{graph_name}_shacl.ttl"
                     uml_file_path = None
@@ -205,17 +205,17 @@ class RDFService:
                         size=shacl_file_path.stat().st_size
                     ))
                     
-                    logger.info(f"✅ SHACL shapes generated successfully")
+                    logger.info("SHACL shapes generated successfully")
                     
                     # Generate SHACL prefixes
-                    logger.info(f"📋 Generating SHACL prefixes...")
+                    logger.info("Generating SHACL prefixes...")
                     prefixes_file_path = output_dir / f"{graph_name}_shacl_prefixes.ttl"
                     
                     # Convert custom namespaces to the format expected by BDFGraph
                     namespaces_dict = None
                     if custom_namespaces:
                         namespaces_dict = {ns['prefix']: ns['uri'] for ns in custom_namespaces}
-                        logger.info(f"🔧 Adding custom namespaces: {namespaces_dict}")
+                        logger.info(f"Adding custom namespaces: {namespaces_dict}")
                     
                     
                     # Call get_shacl_prefixes
@@ -245,7 +245,7 @@ class RDFService:
                             size=prefixes_file_path.stat().st_size
                         ))
                         
-                        logger.info(f"✅ SHACL prefixes generated successfully")
+                        logger.info("SHACL prefixes generated successfully")
                     
                     # Add UML diagram if generated
                     if uml_file_path and uml_file_path.exists():
@@ -265,16 +265,16 @@ class RDFService:
                             size=uml_file_path.stat().st_size
                         ))
                         
-                        logger.info(f"✅ UML diagram generated successfully")
+                        logger.info("UML diagram generated successfully")
                         
                 except Exception as e:
-                    logger.warning(f"⚠️ SHACL generation failed: {e}")
+                    logger.warning(f"SHACL generation failed: {e}")
                     # Continue without SHACL
 
             # Generate ShEx shapes if requested
             if generate_shex:
                 try:
-                    logger.info(f"📐 Generating ShEx shapes with threshold: {shex_threshold}")
+                    logger.info(f"Generating ShEx shapes with threshold: {shex_threshold}")
                     
                     shex_file_id = str(uuid.uuid4())
                     shex_filename = f"{graph_name}_shex.ttl"
@@ -302,7 +302,7 @@ class RDFService:
                         size=shex_size
                     ))
                     
-                    logger.info(f"✅ ShEx shapes generated successfully")
+                    logger.info("ShEx shapes generated successfully")
                     
                     # Store ShEx UML diagram if generated
                     if uml_shex_path and uml_shex_path.exists():
@@ -318,10 +318,10 @@ class RDFService:
                             size=shex_uml_size
                         ))
                         
-                        logger.info(f"✅ ShEx UML diagram generated successfully")
+                        logger.info("ShEx UML diagram generated successfully")
                         
                 except Exception as e:
-                    logger.warning(f"⚠️ Failed to generate ShEx: {str(e)}")
+                    logger.warning(f"Failed to generate ShEx: {str(e)}")
                     # Continue without ShEx
 
             # Store BDF graph object for GraphDB operations (in-memory only)
@@ -331,7 +331,7 @@ class RDFService:
                 "created_at": datetime.now()
             }
 
-            logger.info(f"🎉 RDF generation completed successfully. Generated {len(generated_files)} files")
+            logger.info(f"RDF generation completed successfully. Generated {len(generated_files)} files")
 
             return RDFGenerationResponse(
                 generation_id=generation_id,
@@ -340,7 +340,7 @@ class RDFService:
             )
             
         except Exception as e:
-            logger.error(f"❌ Error generating RDF graph: {str(e)}")
+            logger.error(f"Error generating RDF graph: {str(e)}")
             raise
 
     async def get_bdf_graph(self, generation_id: str, user_id: int = None) -> Optional[BDFGraph]:

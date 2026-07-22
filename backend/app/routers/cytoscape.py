@@ -7,7 +7,7 @@ from ..services.cytoscape_service import CytoscapeService
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
-from .auth import get_current_user
+from ..dependencies import get_owned_identifier_set
 
 from fastapi.responses import FileResponse
 
@@ -22,7 +22,7 @@ class CytoscapeRequest(BaseModel):
 @router.post("/cytoscape/download/{set_id}")
 async def download_graph_file(
     set_id: int,
-    current_user=Depends(get_current_user),
+    identifier_set=Depends(get_owned_identifier_set),
     db: AsyncSession = Depends(get_db),
 ):
     
@@ -66,7 +66,7 @@ async def download_cytoscape_style():
 async def cytoscape_visualization(
     set_id: int,  
     req: CytoscapeRequest,
-    current_user=Depends(get_current_user),
+    identifier_set=Depends(get_owned_identifier_set),
     db: AsyncSession = Depends(get_db),
 ):
 
@@ -96,7 +96,7 @@ async def cytoscape_visualization(
 async def get_cytoscape_graph_data(
     set_id: int,
     req: CytoscapeRequest,
-    current_user=Depends(get_current_user),
+    identifier_set=Depends(get_owned_identifier_set),
     db: AsyncSession = Depends(get_db),
 ):
     """
